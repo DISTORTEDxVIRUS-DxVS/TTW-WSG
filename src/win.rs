@@ -248,3 +248,31 @@ pub fn dos_timestamp(date: u16, time: u16) -> Option<u64> {
         (ticks / 10_000_000).checked_sub(11_644_473_600)
     }
 }
+
+pub fn distinct(a: &Path, b: &Path) -> bool {
+    fn number(p: &Path) -> Option<u32> {
+        use windows_sys::Win32::System::Ioctl::IOCTL_STORAGE_GET_DEVICE_NUMBER;
+        let volume = format!(r"\\.\{}", drive(p).trim_end_matches('\\'));
+        let f = OpenOptions::new()
+            .access_mode(0)
+            .share_mode(7)
+            .open(volume)
+            .ok()?;
+        let mut id = [0u32; 3];
+        let mut bytes = 0;
+        let ok = unsafe {
+            DeviceIoControl(
+                f.as_raw_handle(),
+                IOCTL_STORAGE_GET_DEVICE_NUMBER,
+                ptr::null(),
+                0,
+                id.as_mut_ptr().cast(),
+                12,
+                &mut bytes,
+                ptr::null_mut(),
+            )
+        };
+        (ok != 0 && bytes >= 8 && id[1] != u32::MAX).then_some(id[1])
+    }
+    matches!((number(a),number(b)),(Some(x),Some(y)) if x!=y)
+}

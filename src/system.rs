@@ -71,7 +71,7 @@ pub fn shortcut(mo: &Path) -> Result<()> {
             && mo.join("ModOrganizer.exe").is_file(),
         "Choose an installed MO2"
     );
-    let script = r#"$ErrorActionPreference='Stop';$path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'TTW WSG 2.4.0.lnk';if(Test-Path -LiteralPath $path){throw 'Shortcut already exists'};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($path);$s.TargetPath=Join-Path $env:WSG_FOLDER 'ModOrganizer.exe';$s.WorkingDirectory=$env:WSG_FOLDER;$s.Save()"#;
+    let script = r#"$ErrorActionPreference='Stop';$path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'TTW WSG 2.5.0.lnk';if(Test-Path -LiteralPath $path){throw 'Shortcut already exists'};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($path);$s.TargetPath=Join-Path $env:WSG_FOLDER 'ModOrganizer.exe';$s.WorkingDirectory=$env:WSG_FOLDER;$s.Save()"#;
     let out = ps(script).env("WSG_FOLDER", mo).output()?;
     ensure!(
         out.status.success(),
@@ -149,7 +149,7 @@ pub fn run(
         "Verify files",
     ][action as usize];
     write(&format!(
-        "2.4.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
+        "2.5.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
     ));
     indexed::RESTORED.store(0, Relaxed);
     indexed::STEP.store(0, Relaxed);

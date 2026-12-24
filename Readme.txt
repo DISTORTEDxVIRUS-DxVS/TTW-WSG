@@ -1,4 +1,4 @@
-TTW WSG 2.4.0   |   Offline setup   |   Windows x64
+TTW WSG 2.5.0   |   Offline setup   |   Windows x64
 
 Keep this private backup with your own licensed games and DLC.
 Run TTW-WSG.exe as your normal Windows user. No Rust installation needed.
@@ -21,15 +21,15 @@ and MO2 require the same space as before.
    Allow 95 GiB for MO2 plus 25 GiB for the game. Drives can differ.
 4. Choose display size, window mode and a performance preset.
    Auto adapts to available memory and storage. Quiet reduces parallel
-   work. Extraction reads archives in order and can process independent
-   frames and batches of small files in parallel on faster hardware.
+   work. Setup checks for conflicting output paths before extracting
+   independent archives in parallel on suitable drives.
    Select Verify after install for an additional read of installed files.
    The graph and finish time are estimates. I/O counts Setup activity.
 5. Install / Resume verifies compressed SHA-256 during extraction.
    Only use trusted backup media. The staging folders contain unverified
    data until extraction finishes. Never launch anything from staging.
    Pause and restart with identical folders to resume. Completed parts
-   are rechecked. A partial archive restarts. Leave .wsg-stage folders
+   are rechecked against trusted indexes. Partial archives restart. Leave .wsg-stage folders
    and .wsg-lock files alone. Close tools that lock the folders.
 6. Start ModOrganizer.exe from the new MO2 directory. Use the bundled
    profile and its configured game entry. Fallout Launcher opens the
@@ -44,10 +44,12 @@ Setup options
 Steam detection skips visibly modded installations. Check the chosen
 source manually. Hardware details and space estimates help choose paths.
 Auto uses disk detection, memory-aware buffers and pipelined extraction.
-Optional SSD staging copies the TTW archive to the MO2 drive before
-deploying it. Allow another 16 GiB there. Try it when archives and game
-share a hard drive and MO2 is on a separate SSD. Other parts stream
-directly. The speed and ETA reflect recent work, including staging.
+Smart TTW cache checks drive type, physical separation, free space
+and sample read speed. It may skip caching. Allow 16 GiB extra for it.
+Verify after install can check finished batches while extraction continues.
+Setup retries damaged staged files once and checks them again. A failed
+retry stops installation. Estimated progress includes verification.
+Use Quiet to serialize archive extraction and verification.
 Setup logs are under %LOCALAPPDATA%\TTW WSG\Logs when writable.
 Open MO2 starts the installed manager. The optional desktop shortcut
 uses Windows PowerShell. Some detection features also use PowerShell.
@@ -63,11 +65,11 @@ Repair Mods hashes 201,689 installed mod files and extracts replacements
 for missing or changed files from affected parts. Extra files remain.
 Reset Config restores the installation snapshot of ModOrganizer.ini,
 three plugin JSON files and the profile's fallout.ini, falloutprefs.ini
-and settings.ini. These two actions require a 2.4.0 installation.
+and settings.ini. These two actions require a 2.5.0 installation.
 Both can undo intentional changes. Replaced originals are backed up.
 
 Full Repair checks the 575 TTW Data files and 15 runtime files against
-the install manifest. Use the matching 2.4.0 folders and original clean
+the install manifest. Use the matching 2.5.0 folders and original clean
 game. Damaged Data requires TTW.wsg and its index.
 Only affected files are replaced. Original damaged files are retained
 in a sibling repair folder. Allow up to 25 GiB for recovery.

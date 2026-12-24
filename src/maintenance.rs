@@ -118,6 +118,8 @@ pub fn audit(
     let runtime: Table = serde_json::from_slice(&fs::read(game.join("WSG-files.json"))?)?;
     let mut count = 0;
     init_steps();
+    let mods = engine::pool(system::disk(mo), Mode::Auto)?;
+    let data = engine::pool(system::disk(game), Mode::Auto)?;
     for (n, h) in packages() {
         report(format!("Reading installed files • {n}"));
         let mut files = Table::new();
@@ -142,7 +144,11 @@ pub fn audit(
             files.extend(settings.clone());
             files.insert("portable.txt".into(), catalog::hash(&[]));
         }
-        indexed::verify(if n == TTW { game } else { mo }, &files)?;
+        indexed::verify(
+            if n == TTW { game } else { mo },
+            &files,
+            if n == TTW { &data } else { &mods },
+        )?;
         count += files.len();
         DONE.store(indexed::STEP.load(Relaxed), Relaxed);
     }
@@ -169,7 +175,7 @@ fn snapshot(p: &Path, base: &Path, t: &mut Table) -> Result<()> {
     Ok(())
 }
 pub fn retain(mo: &Path, latest: &Path) -> Result<()> {
-    let marker = format!("TTW WSG 2.4.0\n{}", mo.display());
+    let marker = format!("TTW WSG 2.5.0\n{}", mo.display());
     fs::write(latest.join(".wsg-managed"), &marker)?;
     let prefix = format!("{}.backup-", mo.file_name().unwrap().to_string_lossy());
     let mut dirs = vec![];

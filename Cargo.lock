@@ -3923,10 +3923,9 @@ dependencies = [
 
 [[package]]
 name = "ttw-wsg"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "anyhow",
- "filetime",
  "rayon",
  "rfd",
  "serde",

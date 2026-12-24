@@ -174,7 +174,7 @@ pub fn restore(
     win::check_path(&root)?;
     ensure!(
         root.is_dir(),
-        "Requires a v2.4.0 installation with maintenance records"
+        "Requires an installation with WSG maintenance records"
     );
     let stage = backup.join("staging");
     fs::create_dir(&stage)?;

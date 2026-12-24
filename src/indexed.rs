@@ -25,6 +25,10 @@ pub fn load(src: &Path, h: &str) -> Result<Index> {
         .unwrap()
         .join("Index")
         .join(parts[3]);
+    #[cfg(test)]
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("Index")
+        .join(path.file_name().unwrap());
     let b = fs::read(&path).with_context(|| path.display().to_string())?;
     ensure!(hash(&b) == parts[4], "Index for {n} is damaged");
     Ok(serde_json::from_slice(&zstd::bulk::decompress(
@@ -144,6 +148,16 @@ pub fn restore(
     filter: Option<&Table>,
     mode: Mode,
 ) -> Result<Table> {
+    restore_inner(src, dest, h, filter, mode, false)
+}
+pub fn restore_inner(
+    src: &Path,
+    dest: &Path,
+    h: &str,
+    filter: Option<&Table>,
+    mode: Mode,
+    retry: bool,
+) -> Result<Table> {
     let idx = load(src, h)?;
     let file = OpenOptions::new().read(true).share_mode(1).open(src)?;
     let partial = filter.is_some();
@@ -173,8 +187,10 @@ pub fn restore(
     let mut queued = 0;
     let mut last = PathBuf::new();
     let mut last_tick = Instant::now();
-    STEPS.store(idx.groups.iter().map(|g| g.4.len() as u64).sum(), Relaxed);
-    STEP.store(0, Relaxed);
+    if !engine::BATCH.load(Relaxed) && !retry {
+        STEPS.store(idx.groups.iter().map(|g| g.4.len() as u64).sum(), Relaxed);
+        STEP.store(0, Relaxed);
+    }
     let limit = if wide { 16 << 20 } else { 2 << 20 };
     let mut done = 0;
     for Group(pos, len, sha, dir, names) in &idx.groups {
@@ -208,7 +224,9 @@ pub fn restore(
             }
             targets.push((p, *t));
         }
-        STEP.fetch_add(names.len() as u64, Relaxed);
+        if !partial || !retry {
+            STEP.fetch_add(names.len() as u64, Relaxed);
+        }
         if targets.is_empty() {
             continue;
         }
@@ -273,25 +291,19 @@ pub fn restore(
     }
     if partial {
         ensure!(done > 0, "No matching repair records");
-        DONE.fetch_add(src.metadata()?.len(), Relaxed);
+        if !retry {
+            DONE.fetch_add(src.metadata()?.len(), Relaxed);
+        }
     }
     Ok(table)
 }
-pub fn verify(base: &Path, t: &Table) -> Result<()> {
-    let n = if perf::solid(system::disk(base)) {
-        4
-    } else {
-        1
-    };
-    rayon::ThreadPoolBuilder::new()
-        .num_threads(n)
-        .build()?
-        .install(|| {
-            t.par_iter().try_for_each(|(k, h)| -> Result<()> {
-                ensure!(clean(Path::new(k))? == *k);
-                ensure!(digest(&base.join(k))? == *h, "Verification failed {k}");
-                STEP.fetch_add(1, Relaxed);
-                Ok(())
-            })
+pub fn verify(base: &Path, t: &Table, pool: &rayon::ThreadPool) -> Result<()> {
+    pool.install(|| {
+        t.par_iter().try_for_each(|(k, h)| -> Result<()> {
+            ensure!(clean(Path::new(k))? == *k);
+            ensure!(digest(&base.join(k))? == *h, "Verification failed {k}");
+            STEP.fetch_add(1, Relaxed);
+            Ok(())
         })
+    })
 }

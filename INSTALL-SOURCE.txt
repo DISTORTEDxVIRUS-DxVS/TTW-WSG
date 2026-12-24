@@ -1,4 +1,4 @@
-TTW WSG 2.4.0     |     Building the Windows installer from source
+TTW WSG 2.5.0     |     Building the Windows installer from source
 ==================================================================
 
 Build.cmd compiles Setup and runs its tests. It does not install the
@@ -22,11 +22,11 @@ On a different Windows x64 PC, install these tools first.
 
 2. Extract the project
 ----------------------
-Find TTW-WSG-2.4.0-Source.zip in
+Find TTW-WSG-2.5.0-Source.zip in
 your private release folder, or clone this repository instead.
 
 Right-click the ZIP, choose Extract All, and select a new writable
-folder such as Q:\WSG-Source-240. Another drive is fine. Open the
+folder such as Q:\WSG-Source-250. Another drive is fine. Open the
 folder containing Build.cmd, Cargo.toml, src, assets and Index.
 Do not run the script from inside the ZIP. Use a separate folder
 to avoid overwriting your original installer.

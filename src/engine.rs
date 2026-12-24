@@ -1,0 +1,237 @@
+use super::*;
+use rayon::ThreadPool;
+use std::collections::HashSet;
+
+pub static CREDIT: AtomicU64 = AtomicU64::new(0);
+pub static BATCH: AtomicBool = AtomicBool::new(false);
+
+pub struct Plan {
+    pub file: PathBuf,
+    pub id: String,
+    pub files: Table,
+    pub bytes: u64,
+    pub entries: u64,
+}
+
+impl Plan {
+    pub fn read(file: PathBuf, id: &str, seen: &mut HashSet<String>) -> Result<Self> {
+        let idx = indexed::load(&file, id)?;
+        let mut files = Table::new();
+        let mut bytes = 0;
+        let mut entries = 0;
+        for catalog::Group(_, len, sha, dir, names) in idx.groups {
+            entries += names.len() as u64;
+            if dir {
+                continue;
+            }
+            for (key, _) in names {
+                ensure!(clean(Path::new(&key))? == key && !key.starts_with(".wsg-"));
+                ensure!(
+                    seen.insert(key.to_lowercase()),
+                    "Conflicting archive target {key}"
+                );
+                bytes += len;
+                files.insert(key, sha.clone());
+            }
+        }
+        Ok(Self {
+            file,
+            id: id.into(),
+            files,
+            bytes,
+            entries,
+        })
+    }
+    pub fn check(&self, base: &Path, pool: &ThreadPool, progress: bool) -> Result<Table> {
+        let bad: Result<Vec<_>> = pool.install(|| {
+            self.files
+                .par_iter()
+                .map(|(k, h)| -> Result<_> {
+                    ensure!(!STOP.load(Relaxed), "Paused");
+                    let p = base.join(k);
+                    let result = digest_len(&p);
+                    let ok = result.as_ref().is_ok_and(|(v, _)| v == h);
+                    ensure!(!STOP.load(Relaxed), "Paused");
+                    if progress {
+                        CREDIT.fetch_add(result.map_or(0, |(_, len)| len / 4), Relaxed);
+                        if !BATCH.load(Relaxed) {
+                            indexed::STEP.fetch_add(1, Relaxed);
+                        }
+                    }
+                    Ok((!ok).then(|| (k.clone(), h.clone())))
+                })
+                .collect()
+        });
+        Ok(bad?.into_iter().flatten().collect())
+    }
+    pub fn recover(
+        &self,
+        base: &Path,
+        bad: &Table,
+        report: &(impl Fn(String) + Sync),
+    ) -> Result<()> {
+        if bad.is_empty() {
+            return Ok(());
+        }
+        ensure!(!STOP.load(Relaxed), "Paused");
+        report(format!(
+            "Restoring {} files from {} • first {}",
+            bad.len(),
+            self.file.display(),
+            bad.keys().next().unwrap()
+        ));
+        let restored =
+            indexed::restore_inner(&self.file, base, &self.id, Some(bad), Mode::Quiet, true)?;
+        ensure!(&restored == bad, "Incomplete recovery");
+        for (k, h) in bad {
+            ensure!(
+                digest(&base.join(k))? == *h,
+                "SHA-256 failed after retry for {k}"
+            );
+        }
+        Ok(())
+    }
+    pub fn verify(
+        &self,
+        base: &Path,
+        pool: &ThreadPool,
+        published: bool,
+        report: &(impl Fn(String) + Sync),
+    ) -> Result<()> {
+        let start = Instant::now();
+        let bad = self.check(base, pool, true)?;
+        ensure!(
+            !published || bad.is_empty(),
+            "Published game changed. Run Full Repair."
+        );
+        self.recover(base, &bad, report)?;
+        let elapsed = start.elapsed().as_secs_f64();
+        report(format!(
+            "SHA-256 {} • {} files • {} restored • {:.2}s • {:.1} MiB/s",
+            self.file.file_name().unwrap().to_string_lossy(),
+            self.files.len(),
+            bad.len(),
+            elapsed,
+            self.bytes as f64 / 1048576. / elapsed.max(0.001)
+        ));
+        Ok(())
+    }
+}
+pub fn pool(d: win::Disk, mode: Mode) -> Result<ThreadPool> {
+    let n = if perf::solid(d) {
+        mode.limit(true).min(4)
+    } else {
+        1
+    };
+    Ok(rayon::ThreadPoolBuilder::new().num_threads(n).build()?)
+}
+pub fn cache(
+    request: bool,
+    separate: bool,
+    disks: [win::Disk; 3],
+    space: u64,
+    required: u64,
+) -> bool {
+    request
+        && separate
+        && perf::solid(disks[1])
+        && space >= required + 16
+        && (!perf::solid(disks[0]) || disks[1] == win::Disk::Nvme && disks[0] != win::Disk::Nvme)
+}
+
+pub struct Batch;
+impl Batch {
+    pub fn begin() -> Self {
+        BATCH.store(true, Relaxed);
+        Self
+    }
+}
+impl Drop for Batch {
+    fn drop(&mut self) {
+        BATCH.store(false, Relaxed)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use win::Disk::*;
+    #[test]
+    fn caching() {
+        let d = [Hdd, Nvme, Hdd];
+        assert!(cache(true, true, d, 111, 95));
+        assert!(!cache(true, true, d, 110, 95));
+        assert!(!cache(true, false, d, 111, 95));
+        assert!(!cache(false, true, d, 111, 95));
+        assert!(!cache(true, true, [Nvme, Nvme, Ssd], 111, 95));
+    }
+    #[test]
+    fn checksum_scan() -> Result<()> {
+        let dir = std::env::temp_dir().join(format!("scan-{}", std::process::id()));
+        fs::create_dir(&dir)?;
+        fs::write(dir.join("ok"), b"sample")?;
+        fs::write(dir.join("bad"), b"Sample")?;
+        let h = digest(&dir.join("ok"))?;
+        let p = Plan {
+            file: dir.clone(),
+            id: String::new(),
+            files: ["ok", "bad", "missing"]
+                .iter()
+                .map(|s| (s.to_string(), h.clone()))
+                .collect(),
+            bytes: 18,
+            entries: 3,
+        };
+        let pool = pool(Ssd, Mode::Balanced)?;
+        assert_eq!(
+            p.check(&dir, &pool, false)?.into_keys().collect::<Vec<_>>(),
+            vec!["bad", "missing"]
+        );
+        fs::write(dir.join("bad"), b"sample")?;
+        fs::write(dir.join("missing"), b"sample")?;
+        assert!(p.check(&dir, &pool, false)?.is_empty());
+        for k in p.files.keys() {
+            fs::remove_file(dir.join(k))?
+        }
+        fs::remove_dir(dir)?;
+        Ok(())
+    }
+}
+#[cfg(test)]
+#[test]
+#[ignore = "Requires a complete local WSG archive set"]
+fn archive_roundtrip() -> Result<()> {
+    let source = PathBuf::from(std::env::var("WSG_ARCHIVES")?);
+    let scratch = std::env::temp_dir().join(format!("roundtrip-{}", std::process::id()));
+    fs::create_dir(&scratch)?;
+    let mut seen = HashSet::new();
+    let mut files = 0;
+    let pool = pool(win::Disk::Ssd, Mode::Balanced)?;
+    for (name, id) in packages() {
+        if name == TTW {
+            seen.clear()
+        }
+        let mut p = Plan::read(source.join(&name), &id, &mut seen)?;
+        files += p.files.len();
+        let idx = indexed::load(&p.file, &id)?;
+        let sample = idx
+            .groups
+            .iter()
+            .filter(|g| !g.3 && g.1 > 0)
+            .min_by_key(|g| g.1)
+            .context("No nonempty file")?;
+        p.bytes = sample.1;
+        let key = &sample.4[0].0;
+        p.files.retain(|k, _| k == key);
+        ensure!(p.files.len() == 1);
+        let target = scratch.join(key);
+        fs::create_dir_all(target.parent().unwrap())?;
+        fs::write(&target, b"Corrupt test sample")?;
+        ensure!(p.check(&scratch, &pool, false)?.len() == 1);
+        p.verify(&scratch, &pool, false, &|s| println!("{s}"))?;
+        ensure!(p.check(&scratch, &pool, false)?.is_empty());
+        fs::remove_file(target)?;
+    }
+    assert_eq!(files, 204973);
+    fs::remove_dir_all(scratch)?;
+    Ok(())
+}

@@ -1,6 +1,6 @@
 # TTW WSG
 
-Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.4.0**. The installer and archive repacker are written in Rust.
+Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.5.0**. The installer and archive repacker are written in Rust.
 
 ## Build
 
@@ -14,7 +14,7 @@ See [the Windows build guide](INSTALL-SOURCE.txt) and [manual Cargo and repacker
 
 Supply your own licensed game and matching private archive set. Choose a clean New Vegas source and two new destination folders for portable MO2 and the deployed game. The drives can differ. Enable **Verify after install** to check the written files before first launch.
 
-[Installation and repair guide](Readme.txt) · [Local benchmark notes](docs/Benchmark.txt) · [Release verification](docs/Verification.md)
+[Installation and repair guide](Readme.txt) · [v2.5.0 benchmark plan](docs/Benchmark-250.md) · [Earlier benchmark notes](docs/Benchmark.txt) · [Release verification](docs/Verification.md)
 
 ## Project files
 

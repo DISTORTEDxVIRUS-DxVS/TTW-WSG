@@ -28,7 +28,7 @@ component Location inherits VerticalLayout{
  }
 }
 export component AppWindow inherits Window{ in property<image> background-art;
- title:"TTW WSG   /   Offline Setup   •   2.4.0";
+ title:"TTW WSG   /   Offline Setup   •   2.5.0";
  background:#1d211f;preferred-width:960px;preferred-height:824px;min-width:870px;min-height:660px;
  in property<string> resource-info;
 in property<string> file-info;
@@ -58,7 +58,7 @@ in-out property<string> source;
  Rectangle{vertical-stretch:1;}
  Text{text:"TTW";font-size:50px;font-weight:900;color:#ffcb79;}
  Text{text:"WSG";font-size:50px;font-weight:900;color:#ffcb79;}
- Text{text:"OFFLINE    /    2.4.0";font-size:13px;color:#ffdfa2;font-weight:700;}
+ Text{text:"OFFLINE    /    2.5.0";font-size:13px;color:#ffdfa2;font-weight:700;}
  }}
  VerticalLayout{padding:20px;spacing:7px;
  HorizontalLayout{spacing:7px;
@@ -76,7 +76,7 @@ in-out property<string> source;
  win:=CheckBox{text:"Windowed";enabled:!root.busy;toggled=>{root.refresh(self.checked);res.current-index=0;}}
  threads:=ComboBox{model:["Auto","Quiet","Balanced","Maximum"];enabled:!root.busy;current-index:0;}}
  HorizontalLayout{spacing:8px;
- cachebox:=CheckBox{text:"Cache TTW on MO2 drive (+16 GiB)";enabled:!root.busy;}
+ cachebox:=CheckBox{text:"Smart TTW cache (up to 16 GiB)";enabled:!root.busy;}
  Action{label:"Health check";min-width:108px;active:!root.busy;invoke=>{root.start(5);}}
  Action{label:"Repair mods";min-width:106px;active:!root.busy;invoke=>{root.start(3);}}
  Action{label:"Reset config";min-width:105px;active:!root.busy;invoke=>{root.start(4);}}}
@@ -131,7 +131,7 @@ pub fn show() {
     let dir = if here.join(TTW).exists() {
         here
     } else {
-        here.parent().unwrap_or(&here).join("TTW WSG v2.4.0")
+        here.parent().unwrap_or(&here).join("TTW WSG v2.5.0")
     };
     ui.set_bundle(dir.display().to_string().into());
     ui.set_modes(modes(false));
@@ -231,6 +231,7 @@ u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexe
         let workers =
             [Mode::Auto, Mode::Quiet, Mode::Balanced, Mode::Maximum][u.get_jobs().max(0) as usize];
         STOP.store(false, Relaxed);
+        engine::CREDIT.store(0, Relaxed);
         DONE.store(0, Relaxed);
         TOTAL.store(1, Relaxed);
         u.set_busy(true);
@@ -252,7 +253,7 @@ u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexe
                     return;
                 }
                 let t = start.elapsed().as_secs();
-                let done = DONE.load(Relaxed);
+                let done = DONE.load(Relaxed).saturating_add(engine::CREDIT.load(Relaxed));
                 let total = TOTAL.load(Relaxed).max(1);
                 let f = (done as f64 / total as f64).min(1.);
                 u.set_progress((0.995 * f) as f32);
@@ -264,7 +265,7 @@ u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexe
                 if let Some(s)=mon.poll(start.elapsed().as_secs_f64(),rate.speed){
                 u.set_resource_info(s.into());let max=mon.history.iter().copied().fold(1f32,f32::max);
                 u.set_graph(ModelRc::new(VecModel::from(mon.history.iter().map(|x|x/max).collect::<Vec<f32>>())))}
-                let speed=if total>1000000{format!("   /   {:.1} MB/s",rate.speed/1000000.)}else{String::new()};
+                let speed=if engine::CREDIT.load(Relaxed)>0{String::new()}else if total>1000000{format!("   /   {:.1} MB/s",rate.speed/1000000.)}else{String::new()};
                 u.set_time(
                     format!(
                         "{:.1}%   /   {:02}:{:02} elapsed{speed}{eta}",

@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod catalog;
+mod engine;
 mod indexed;
 mod maintenance;
 mod pixels;
@@ -50,20 +51,27 @@ impl<R: Read> Read for Meter<R> {
     }
 }
 fn digest(p: &Path) -> Result<String> {
+    Ok(digest_len(p)?.0)
+}
+fn digest_len(p: &Path) -> Result<(String, u64)> {
+    let mut size = 0;
     let mut h = Sha256::new();
     let mut f = File::open(p)?;
-    let mut b = vec![0; 262144];
-    loop {
-        if STOP.load(Relaxed) {
-            bail!("Paused")
+    thread_local! {static BUF:std::cell::RefCell<Vec<u8>>=std::cell::RefCell::new(vec![0;262144]);}
+    BUF.with_borrow_mut(|b| {
+        loop {
+            if STOP.load(Relaxed) {
+                bail!("Paused")
+            }
+            let n = f.read(b)?;
+            if n == 0 {
+                break;
+            }
+            size += n as u64;
+            h.update(&b[..n]);
         }
-        let n = f.read(&mut b)?;
-        if n == 0 {
-            break;
-        }
-        h.update(&b[..n]);
-    }
-    Ok(format!("{:X}", h.finalize()))
+        Ok((format!("{:X}", h.finalize()), size))
+    })
 }
 fn packages() -> Vec<(String, String)> {
     let mut v: Vec<_> = include_str!("../assets/hash.txt")
@@ -652,6 +660,44 @@ fn execute(
     let gd = if ready { &game } else { &gs };
     let mut jobs = packages();
     jobs.rotate_right(1);
+    let disks = [
+        system::disk(&bundle),
+        system::disk(&mo),
+        system::disk(&game),
+    ];
+    let required = if win::drive(&mo) == win::drive(&game) {
+        120
+    } else {
+        95
+    };
+    let requested = ssd;
+    let eligible = engine::cache(
+        requested,
+        requested && win::distinct(&bundle, &mo),
+        disks,
+        win::free(&mo)? >> 30,
+        required,
+    );
+    let ssd = if eligible && !ms.join(".wsg-verified").join(TTW).is_file() {
+        let start = Instant::now();
+        let n = io::copy(
+            &mut File::open(bundle.join(TTW))?.take(32 << 20),
+            &mut io::sink(),
+        )?;
+        let speed = n as f64 / 1048576. / start.elapsed().as_secs_f64().max(0.001);
+        report(format!("Archive sample {speed:.1} MiB/s"));
+        speed
+            < if disks[1] == win::Disk::Nvme {
+                800.
+            } else {
+                350.
+            }
+    } else {
+        eligible
+    };
+    report(format!(
+        "Smart cache requested={requested} enabled={ssd} • {disks:?}"
+    ));
     let mut total = 0;
     for (k, _) in &jobs {
         total += bundle
@@ -687,6 +733,33 @@ fn execute(
     }
     let cache = ms.join(".wsg-verified");
     fs::create_dir_all(&cache)?;
+    let mut schedule = perf::Scheduler::new(policy, disks);
+    let mut seen = std::collections::HashSet::new();
+    let mut plans = Vec::new();
+    let deep = indexed::DEEP.load(Relaxed);
+    let mut budget = 0;
+    for (name, id) in &jobs {
+        ensure!(!STOP.load(Relaxed), "Paused");
+        if name == TTW {
+            seen.clear()
+        }
+        let path = if ssd && name == TTW {
+            cache.join(name)
+        } else {
+            bundle.join(name)
+        };
+        let mut plan = engine::Plan::read(bundle.join(name), id, &mut seen)?;
+        plan.file = path;
+        if name == TTW {
+            seen.clear()
+        }
+        budget += plan.bytes / 4;
+        plans.push(plan);
+    }
+    drop(seen);
+    if deep {
+        TOTAL.fetch_add(budget, Relaxed);
+    }
     if ssd {
         let tt = cache.join(TTW);
         let src = bundle.join(TTW);
@@ -701,72 +774,92 @@ fn execute(
             pipeline::stage(&src, &cache)?;
         }
     }
-    let disks = [
-        system::disk(&bundle),
-        system::disk(&mo),
-        system::disk(&game),
-    ];
-    let mut schedule = perf::Scheduler::new(Mode::Quiet, disks);
-    report(format!("{disks:?} • {policy:?}"));
-    let extract_job = |(k, h): &(String, String)| -> Result<()> {
-        let dst = if k == TTW { gd } else { &ms };
-        let file = if ssd && k == TTW {
-            cache.join(k)
+    let mods = engine::pool(disks[1], policy)?;
+    let data = engine::pool(disks[2], policy)?;
+    let split = policy != Mode::Quiet && win::distinct(&mo, &game);
+    let overlap = deep && policy != Mode::Quiet && perf::solid(disks[1]) && pipeline::ram().1 >= 6;
+    report(format!("{disks:?} • {policy:?} • split verification={split} • overlap={overlap} • SHA-256 budget={budget}"));
+    let _batch = engine::Batch::begin();
+    let extract_job = |i: usize| -> Result<()> {
+        let (name, id) = &jobs[i];
+        let plan = &plans[i];
+        let dst = if i == 0 { gd } else { &ms };
+        let cp = cache.join(id);
+        let started = Instant::now();
+        if cp.is_file() || (i == 0 && ready) {
+            let bad = plan.check(dst, if i == 0 { &data } else { &mods }, false)?;
+            ensure!(
+                !ready || i != 0 || bad.is_empty(),
+                "Published game changed during resume"
+            );
+            plan.recover(dst, &bad, &report)?;
+            DONE.fetch_add(plan.file.metadata()?.len(), Relaxed);
+            indexed::STEP.fetch_add(plan.entries, Relaxed);
+            report(format!("Resumed {name} • {} recovered", bad.len()));
         } else {
-            bundle.join(k)
-        };
-        let cp = cache.join(h);
-        if let Some(t) = fs::read(&cp)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Table>(&b).ok())
-        {
-            if !t.is_empty()
-                && t.iter().all(|(name, v)| {
-                    if clean(Path::new(name)).is_err() {
-                        return false;
-                    }
-                    let p = dst.join(name);
-                    digest(&p).ok().as_ref() == Some(v)
-                })
-            {
-                report(format!("Resumed {k}"));
-                DONE.fetch_add(file.metadata()?.len(), Relaxed);
-                return Ok(());
-            }
+            report(format!("Verifying and extracting {name}"));
+            let t = extract_mode(&plan.file, dst, id, None, policy)?;
+            ensure!(t == plan.files, "Unexpected output for {name}");
         }
-        ensure!(!ready || k != TTW, "Published game changed during resume");
-        report(format!("Verifying and extracting {k}"));
-        let previous = DONE.load(Relaxed);
-        let t = extract_mode(&file, dst, h, None, policy).with_context(|| k.clone())?;
-        DONE.store(previous + file.metadata()?.len(), Relaxed);
-        fs::write(cp, serde_json::to_vec(&t)?)?;
+        fs::write(cp, serde_json::to_vec(&plan.files)?)?;
+        report(format!(
+            "{name} • {} files • {:.2}s",
+            plan.files.len(),
+            started.elapsed().as_secs_f64()
+        ));
         Ok(())
     };
     let mut pos = 0;
     let mut peak = 1;
+    let mut pending = 1;
+    let verify_mods = |from: usize, to: usize| -> Result<()> {
+        for p in &plans[from..to] {
+            p.verify(&ms, &mods, false, &report)?
+        }
+        Ok(())
+    };
     while pos < jobs.len() {
-        let n = if pos == 0 {
+        let n = if pos == 0 || pipeline::ram().1 < 6 {
             1
         } else {
             schedule.n.min(jobs.len() - pos)
         };
-        let batch = &jobs[pos..pos + n];
-        let started = Instant::now();
+        let batch = &plans[pos..pos + n];
         let before = DONE.load(Relaxed);
-        let resumed = batch.iter().any(|(_, hash)| cache.join(hash).exists());
+        let bytes = batch
+            .iter()
+            .try_fold(0u64, |a, p| p.file.metadata().map(|m| a + m.len()))?;
+        indexed::STEPS.store(batch.iter().map(|p| p.entries).sum(), Relaxed);
+        indexed::STEP.store(0, Relaxed);
+        let started = Instant::now();
+        let resumed = batch.iter().any(|p| cache.join(&p.id).exists());
         peak = peak.max(n);
-        if n == 1 {
-            extract_job(&batch[0])?
+        let run = || -> Result<()> {
+            if n == 1 {
+                extract_job(pos)
+            } else {
+                rayon::ThreadPoolBuilder::new()
+                    .num_threads(n)
+                    .build()?
+                    .install(|| (pos..pos + n).into_par_iter().try_for_each(&extract_job))
+            }
+        };
+        if overlap && pending < pos {
+            thread::scope(|s| -> Result<()> {
+                let worker = s.spawn(|| verify_mods(pending, pos));
+                let result = run();
+                worker
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("Verification worker stopped"))??;
+                result
+            })?;
+            pending = pos;
         } else {
-            rayon::ThreadPoolBuilder::new()
-                .num_threads(n)
-                .build()?
-                .install(|| batch.par_iter().try_for_each(&extract_job))?
+            run()?
         }
-        let speed = (DONE.load(Relaxed) - before) as f64
-            / 1048576.
-            / started.elapsed().as_secs_f64().max(0.01);
-        if !resumed {
+        DONE.store(before + bytes, Relaxed);
+        let speed = bytes as f64 / 1048576. / started.elapsed().as_secs_f64().max(0.01);
+        if !resumed && pos != 0 {
             schedule.sample(speed)
         }
         report(format!(
@@ -775,6 +868,35 @@ fn execute(
         ));
         pos += n;
     }
+    drop(_batch);
+    if deep {
+        report("Reading back remaining files • SHA-256".into());
+        indexed::STEPS.store(
+            (plans[0].files.len()
+                + plans[pending..]
+                    .iter()
+                    .map(|p| p.files.len())
+                    .sum::<usize>()) as u64,
+            Relaxed,
+        );
+        indexed::STEP.store(0, Relaxed);
+        let game_check = || plans[0].verify(gd, &data, ready, &report);
+        if split {
+            thread::scope(|s| -> Result<()> {
+                let worker = s.spawn(game_check);
+                let result = verify_mods(pending, plans.len());
+                worker
+                    .join()
+                    .map_err(|_| anyhow::anyhow!("Game verification stopped"))??;
+                result
+            })?;
+        } else {
+            game_check()?;
+            verify_mods(pending, plans.len())?;
+        }
+        engine::CREDIT.store(budget, Relaxed);
+    }
+    drop(plans);
     report("Checking deployment and configuring MO2".into());
     let mut table: Table = serde_json::from_slice(&fs::read(cache.join(&jobs[0].1))?)?;
     ensure!(table.len() == 575, "Unexpected Data count {}", table.len());
@@ -812,13 +934,12 @@ fn execute(
     {
         ensure!(ms.join("mods").join(&line[1..]).is_dir(), "Missing {line}")
     }
-    if indexed::DEEP.load(Relaxed) {
-        report("Reading back installed files • SHA-256".into());
-        indexed::STEPS.store(204988, Relaxed);
-        indexed::STEP.store(0, Relaxed);
-        indexed::verify(gd, &table)?;
-        for (_, h) in jobs.iter().skip(1) {
-            indexed::verify(&ms, &serde_json::from_slice(&fs::read(cache.join(h))?)?)?
+    if deep {
+        for k in ROOT.lines() {
+            ensure!(
+                digest(&gd.join(k))? == digest(&source.join(k))?,
+                "Game root copy differs: {k}"
+            );
         }
     }
     service::index(&ms, &cache)?;
