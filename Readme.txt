@@ -1,0 +1,86 @@
+TTW WSG 2.4.0   |   Offline setup   |   Windows x64
+
+Keep this private backup with your own licensed games and DLC.
+Run TTW-WSG.exe as your normal Windows user. No Rust installation needed.
+Keep the Index folder beside TTW-WSG.exe. Keep TTW.wsg and part00.wsg
+through part16.wsg together. Select the folder with the complete set
+from 2.4.0 or 2.3.0. Keep previous installers with their own releases.
+The source ZIP, evidence and benchmark are optional.
+Setup checks indexed compressed frames and restored file contents with
+SHA-256 before applying PC-specific configuration changes.
+Compression reduces the offline package size only. The installed game
+and MO2 require the same space as before.
+
+1. Install clean English Steam Fallout New Vegas 1.4.0.525 with all DLC
+   and packs. Run its launcher once on this PC, save Options, and exit.
+   Keep Steam and the game's required runtimes installed.
+2. Choose that game folder and the existing archive folder.
+3. Choose two new local NTFS paths. Browse adds a suggested folder
+   to the parent you select. Edit both paths directly as needed.
+   Use short, simple paths without junctions, outside Steam and Setup.
+   Allow 95 GiB for MO2 plus 25 GiB for the game. Drives can differ.
+4. Choose display size, window mode and a performance preset.
+   Auto adapts to available memory and storage. Quiet reduces parallel
+   work. Extraction reads archives in order and can process independent
+   frames and batches of small files in parallel on faster hardware.
+   Select Verify after install for an additional read of installed files.
+   The graph and finish time are estimates. I/O counts Setup activity.
+5. Install / Resume verifies compressed SHA-256 during extraction.
+   Only use trusted backup media. The staging folders contain unverified
+   data until extraction finishes. Never launch anything from staging.
+   Pause and restart with identical folders to resume. Completed parts
+   are rechecked. A partial archive restarts. Leave .wsg-stage folders
+   and .wsg-lock files alone. Close tools that lock the folders.
+6. Start ModOrganizer.exe from the new MO2 directory. Use the bundled
+   profile and its configured game entry. Fallout Launcher opens the
+   profile launcher via MO2 for graphics changes after installation.
+
+After successful installation Setup removes its extraction checkpoints.
+Pause keeps completed checkpoints. Finish older paused jobs using the
+same version that started them. The ETA uses recent throughput and can
+change as archives or repair phases change.
+
+Setup options
+Steam detection skips visibly modded installations. Check the chosen
+source manually. Hardware details and space estimates help choose paths.
+Auto uses disk detection, memory-aware buffers and pipelined extraction.
+Optional SSD staging copies the TTW archive to the MO2 drive before
+deploying it. Allow another 16 GiB there. Try it when archives and game
+share a hard drive and MO2 is on a separate SSD. Other parts stream
+directly. The speed and ETA reflect recent work, including staging.
+Setup logs are under %LOCALAPPDATA%\TTW WSG\Logs when writable.
+Open MO2 starts the installed manager. The optional desktop shortcut
+uses Windows PowerShell. Some detection features also use PowerShell.
+
+Maintenance
+Close MO2 and the game first. Keep .wsg-maintenance intact. Before each
+repair, Setup backs up profile-local saves under profiles\*\saves to
+a sibling MO2.backup-<timestamp> folder and verifies the copies.
+Global saves are outside this backup. Allow room for saves and originals.
+Health checks paths, key files and settings without a full integrity scan.
+
+Repair Mods hashes 201,689 installed mod files and extracts replacements
+for missing or changed files from affected parts. Extra files remain.
+Reset Config restores the installation snapshot of ModOrganizer.ini,
+three plugin JSON files and the profile's fallout.ini, falloutprefs.ini
+and settings.ini. These two actions require a 2.4.0 installation.
+Both can undo intentional changes. Replaced originals are backed up.
+
+Full Repair checks the 575 TTW Data files and 15 runtime files against
+the install manifest. Use the matching 2.4.0 folders and original clean
+game. Damaged Data requires TTW.wsg and its index.
+Only affected files are replaced. Original damaged files are retained
+in a sibling repair folder. Allow up to 25 GiB for recovery.
+
+Quick Repair trusts matching file sizes, creation times and last-write
+times in WSG-quick.json. It hashes files with changed metadata and
+restores missing or damaged files. If the index is absent, the first
+scan hashes all files. Changes that preserve metadata can go undetected.
+
+Verify files reads managed content without performing repairs.
+Update mods supports compatible additions and replacements while keeping
+the profile and load order. Local conflicts and removals may prevent an
+update. Handled commit failures trigger rollback. Keep separate backups
+before updating. Power failure can interrupt rollback.
+Setup can prune older duplicate save backups beyond the latest five.
+Keep independent copies of important saves and customizations.

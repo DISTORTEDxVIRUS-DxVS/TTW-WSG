@@ -1,0 +1,72 @@
+TTW WSG 2.4.0     |     Building the Windows installer from source
+==================================================================
+
+Build.cmd compiles Setup and runs its tests. It does not install the
+game, change your mod list, or recompress the archives. If you only
+want to install the mod list, use the supplied TTW-WSG.exe and Readme.txt.
+
+1. Prepare Windows
+------------------
+If Rust MSVC and Visual Studio are already installed, start with step 2.
+
+On a different Windows x64 PC, install these tools first.
+
+  * In Visual Studio Installer, choose Modify for Visual Studio or
+    Build Tools. Select Desktop development with C++. Include the MSVC
+    x64/x86 build tools and Windows 10 or 11 SDK. Apply the changes.
+  * Install Rust from https://rustup.rs/ using the default stable MSVC
+    toolchain. Open a new terminal after installation. Check with
+    rustc -V and cargo -V. The original build used Rust 1.100.1.
+  * Allow internet access for Cargo to download missing dependencies
+    on the first build. The completed installer works offline.
+
+2. Extract the project
+----------------------
+Find TTW-WSG-2.4.0-Source.zip in
+your private release folder, or clone this repository instead.
+
+Right-click the ZIP, choose Extract All, and select a new writable
+folder such as Q:\WSG-Source-240. Another drive is fine. Open the
+folder containing Build.cmd, Cargo.toml, src, assets and Index.
+Do not run the script from inside the ZIP. Use a separate folder
+to avoid overwriting your original installer.
+
+3. Build and check the result
+-----------------------------
+Double-click Build.cmd. Leave the window open while Cargo compiles
+dependencies, runs the tests and builds the optimized executable.
+The first build may take several minutes. A successful build prints
+"Built" followed by the path to TTW-WSG.exe. This release has 12
+installer tests. Check that the test result shows zero failures.
+
+The EXE appears next to Build.cmd. Cargo also keeps a working copy
+in target\x86_64-pc-windows-msvc\release\ttw-wsg.exe. The target
+folder is only needed for development. You can run Build.cmd again
+after editing the source. Close the previous EXE first.
+
+4. Prepare a separate offline copy
+----------------------------------
+Keep TTW-WSG.exe and the complete Index folder together. Select the
+existing archive directory in Setup or copy all 18 matching archives
+beside the new EXE. Use TTW.wsg and part00.wsg through part16.wsg
+from one complete 2.4.0 or 2.3.0 set. Keep the original releases intact.
+No archive rebuild is required. See Readme.txt for the clean game
+requirements and installation steps. Use fresh MO2 and game folders
+for testing. Do not point either destination at your live installation.
+
+Troubleshooting
+---------------
+  Cargo not found     Install Rust MSVC, then reopen the terminal.
+  rc.exe missing      Add the Windows SDK in Visual Studio Installer.
+  link.exe missing    Add MSVC x64 tools and use an x64 Developer Shell.
+  Download failed     Check your connection and retry Build.cmd.
+  Access denied       Close Setup and use a new writable source folder.
+  Missing index       Re-extract the complete Index beside the EXE.
+  Test failed         Stop before deployment. Open PowerShell in the
+                      source folder and capture the log with
+                      .\Build.cmd check *> build.log
+                      Look for the first error in build.log.
+
+Source-build.md includes manual Cargo commands and optional archive
+builder instructions. Keep Cargo.lock unchanged for a repeatable build.
+
