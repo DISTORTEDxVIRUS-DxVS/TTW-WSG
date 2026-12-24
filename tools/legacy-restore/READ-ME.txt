@@ -1,0 +1,43 @@
+TTW WSG  |  Offline archive through v2.3.0  |  Windows x64
+
+Keep this entire folder together. It contains shared compressed data,
+the installers, source packages, evidence, rollback files and the
+instructions needed to reproduce the original archive bytes. Restore
+does not use v2.4.0, Steam, your game, your saves or the internet.
+
+RESTORE
+1. Use a Windows x64 PC with .NET Framework 4.8 and 240 GiB free on
+   the destination drive. An SSD is recommended for the temporary data.
+2. Double-click Restore.exe. Enter a short folder path that does not
+   already exist, for example Q:\Restored-WSG. Do not use a game folder.
+3. Wait for SUCCESS and all 177 files to pass SHA-256 verification.
+   Leave the window open during the rebuild. Large files can take
+   several minutes each. Restore does not launch any installer.
+4. The recovered files use about 144.22 GiB. Leave TTW WSG v1.2.1
+   beside versions 2.0.0 through 2.2.0. They share its payloads.
+   The original TTW WSG and v2.3.0 each have their own payloads.
+
+If interrupted or verification fails, retain the archive. Do not use
+partial files. Try a fresh destination. The _restore directory in a
+failed destination contains temporary working data. A successful
+restore removes that temporary data automatically.
+
+INTEGRITY
+Catalog.tsv records original relative paths, SHA-256 hashes, byte sizes,
+UTC file times and storage methods. Payload contains the exact v2.3.0
+WSG files. Extras.zst contains the other unique files and the instructions
+for rebuilding ZIP and TAR.ZST parts. Codec.exe processes Zstandard.
+Restore.exe reconstructs and verifies the output. These are custom tools.
+Restore-source.zip contains their source and build notes.
+
+To check the stored archive files, open PowerShell in this folder
+and run the following lines together.
+
+Get-Content .\SHA256.txt | ForEach-Object {
+    $hash,$path = $_ -split '  ',2
+    if ((Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash -ne $hash) { throw "Mismatch $path" }
+}
+Write-Host "Check complete. Review any errors above."
+
+File hashes detect damage. They cannot repair a damaged disk. Keep
+a second copy on another physical device for disaster recovery.

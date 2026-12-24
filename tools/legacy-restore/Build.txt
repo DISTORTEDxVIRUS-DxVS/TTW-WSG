@@ -1,0 +1,24 @@
+Source for the archived TTW WSG restoration utilities
+
+No build is required for normal restoration. Use the tested binaries
+supplied in Legacy-Storage. To rebuild, extract this ZIP in a new
+directory and use an x64 Visual Studio developer PowerShell, Windows
+SDK and Rust MSVC. The original Rust build used 1.100.1. The dependency
+versions are pinned in Cargo.lock. Building may require internet access.
+
+$env:RUSTFLAGS='-C target-feature=+crt-static'
+cargo build --locked --release --target x86_64-pc-windows-msvc
+Copy-Item target\x86_64-pc-windows-msvc\release\wsg-store.exe Codec.exe
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /optimize+ /platform:x64 /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll Restore.cs
+
+Use the Framework compiler as shown. The original deflate encoder
+depends on that runtime. Changing compression libraries, compiler
+targets or runtime behavior may prevent a byte-identical rebuild.
+Test custom binaries with a separate copy of the archive. Never
+replace a working archive with an untested build.
+
+Restore.exe accepts one new destination directory or prompts for one.
+It checks hashes against Catalog.tsv after writing every file. The
+capture module is build-time code used to generate reconstruction
+records from the original inputs and raw indexes. It is unused by
+restore. To recover data you need only the supplied archive files.
