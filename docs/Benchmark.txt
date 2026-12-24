@@ -1,0 +1,37 @@
+TTW WSG 2.4.0   |   Local Windows x64 comparison
+
+One successful install per case, same clean test source, separate fresh
+MO2 on Q: and deployed game on E:, archives on E:, native 3440x1440,
+Auto with TTW cache. Timings exclude the separate post-install audit.
+
+Setup    Archives    Wall time     Peak main process working set
+2.3.0    2.3.0       938.10 s       70 MiB
+2.4.0    2.4.0       836.80 s      190 MiB
+2.4.0    2.3.0       774.44 s      132 MiB
+
+The matched 2.4.0 run took 101.30 seconds less (10.8%). Peak memory
+rose by 120 MiB. The compatibility run overlapped a source compilation.
+Cache effects and background load were uncontrolled. These are single
+observations. No performance guarantee is implied.
+
+18 archives                 2.3.0      45,905,622,185 bytes
+18 archives                 2.4.0      45,694,482,093 bytes
+Required EXE + archives     2.3.0      45,913,750,697 bytes
+EXE + archives + Index      2.4.0      45,713,190,417 bytes
+Required media saved                      200,560,280 bytes
+Documentation, optional source and evidence excluded.
+
+All successful installs matched 201,689 mod files (91,619,486,748 bytes)
+and 575 Data files (23,480,362,819 bytes). Count and size alone missed
+one changed byte at offset 312171900 in Data\DeadMoney - Main.bsa on
+the matched 2.4.0 run. Full Repair checked 590 files and replaced one.
+Verify files then passed 204,990 SHA-256 checks. Enable Verify after
+install. An earlier 2.3.0 attempt failed a part04 terrain file checksum.
+The fresh baseline passed. Causes are unresolved. All 18 old archives
+passed the source scan. All 49 baseline non-archive checksums matched.
+The two comparison installs received count and size checks, not a
+second full installed hash audit.
+
+See Evidence for raw results. The broken configuration health check
+is expected to fail. The update trial used unchanged content. No real
+future release, power loss, interactive UI or game launch was tested.
