@@ -1,0 +1,10 @@
+CaravanPack.esm
+ClassicPack.esm
+DeadMoney.esm
+FalloutNV.esm
+GunRunnersArsenal.esm
+HonestHearts.esm
+LonesomeRoad.esm
+MercenaryPack.esm
+OldWorldBlues.esm
+TribalPack.esm

@@ -1,0 +1,15 @@
+atimgpud.dll
+binkw32.dll
+Fallout_default.ini
+FalloutNV.exe
+FalloutNV.ico
+FalloutNVLauncher.exe
+GDFFalloutNV.dll
+high.ini
+libvorbis.dll
+libvorbisfile.dll
+low.ini
+MainTitle.wav
+medium.ini
+steam_api.dll
+VeryHigh.ini

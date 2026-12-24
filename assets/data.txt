@@ -1,0 +1,575 @@
+257543047|Data\Anchorage - Main.bsa
+34589085|Data\Anchorage - Sounds.bsa
+23952458|Data\Anchorage.esm
+0|Data\Anchorage.NAM
+385658356|Data\BrokenSteel - Main.bsa
+0|Data\BrokenSteel - Main.override
+33910083|Data\BrokenSteel - Sounds.bsa
+12387085|Data\BrokenSteel.esm
+0|Data\BrokenSteel.NAM
+4235371|Data\CaravanPack - Main.bsa
+3007|Data\CaravanPack.esm
+12|Data\CaravanPack.nam
+8445542|Data\ClassicPack - Main.bsa
+6523|Data\ClassicPack.esm
+12|Data\ClassicPack.nam
+82573|Data\Credits.txt
+87335|Data\CreditsWacky.txt
+358888134|Data\DeadMoney - Main.bsa
+124248440|Data\DeadMoney - Sounds.bsa
+7303362|Data\DeadMoney.esm
+10|Data\DEADMONEY.NAM
+83|Data\Fallout - Invalidation.bsa
+1970273055|Data\Fallout - Meshes.bsa
+3560977|Data\Fallout - Misc.bsa
+1286360864|Data\Fallout - Sound.bsa
+1819835523|Data\Fallout - Textures.bsa
+1726756489|Data\Fallout - Textures2.bsa
+1602331889|Data\Fallout - Voices1.bsa
+1031010768|Data\Fallout3 - MenuVoices.bsa
+759084160|Data\Fallout3 - Meshes.bsa
+478226824|Data\Fallout3 - Sound.bsa
+507458963|Data\Fallout3 - Textures.bsa
+750894161|Data\Fallout3 - Voices.bsa
+346804214|Data\Fallout3.esm
+0|Data\Fallout3.NAM
+330921809|Data\FalloutNV.esm
+122572765|Data\GunRunnersArsenal - Main.bsa
+0|Data\GunRunnersArsenal - Main.override
+9715305|Data\GunRunnersArsenal - Sounds.bsa
+265077|Data\GunRunnersArsenal.esm
+20|Data\GUNRUNNERSARSENAL.NAM
+393526429|Data\HonestHearts - Main.bsa
+0|Data\HonestHearts - Main.override
+17861420|Data\HonestHearts - Sounds.bsa
+35736867|Data\HonestHearts.esm
+13|Data\HONESTHEARTS.NAM
+767192969|Data\LonesomeRoad - Main.bsa
+0|Data\LonesomeRoad - Main.override
+49854713|Data\LonesomeRoad - Sounds.bsa
+40265999|Data\LonesomeRoad.esm
+13|Data\LONESOMEROAD.NAM
+1835388|Data\MercenaryPack - Main.bsa
+3064|Data\MercenaryPack.esm
+14|Data\MercenaryPack.nam
+680808222|Data\OldWorldBlues - Main.bsa
+0|Data\OldWorldBlues - Main.override
+70609526|Data\OldWorldBlues - Sounds.bsa
+32923146|Data\OldWorldBlues.esm
+15|Data\OLDWORLDBLUES.NAM
+389432792|Data\PointLookout - Main.bsa
+33047850|Data\PointLookout - Sounds.bsa
+27205774|Data\PointLookout.esm
+0|Data\PointLookout.NAM
+1116393567|Data\TaleOfTwoWastelands - Main.bsa
+0|Data\TaleOfTwoWastelands - Main.override
+1704285637|Data\TaleOfTwoWastelands - Textures.bsa
+0|Data\TaleOfTwoWastelands - Textures.override
+27544172|Data\TaleOfTwoWastelands.esm
+0|Data\TaleOfTwoWastelands.NAM
+459741953|Data\ThePitt - Main.bsa
+24537930|Data\ThePitt - Sounds.bsa
+12289390|Data\ThePitt.esm
+0|Data\ThePitt.NAM
+5840168|Data\TribalPack - Main.bsa
+2323|Data\TribalPack.esm
+11|Data\TribalPack.nam
+4586|Data\TTW Readme.txt
+17250402|Data\Update.bsa
+392671|Data\YUP Credits.txt
+138975824|Data\YUPTTW - Main.bsa
+0|Data\YUPTTW - Main.override
+8462061|Data\YUPTTW - Sounds.bsa
+0|Data\YUPTTW - Sounds.override
+9144030|Data\YUPTTW.esm
+0|Data\YUPTTW.NAM
+179|Data\YUPTTW.txt
+280009456|Data\Zeta - Main.bsa
+53755262|Data\Zeta - Sounds.bsa
+4920713|Data\Zeta.esm
+0|Data\Zeta.NAM
+3801446|Data\Music\Base\Base_01.mp3
+3911160|Data\Music\Base\Base_02.mp3
+4019830|Data\Music\Base\Base_03.mp3
+4138948|Data\Music\Base\Base_04.mp3
+5211116|Data\Music\Battle\Battle_01.mp3
+4934009|Data\Music\Battle\Battle_02.mp3
+2937836|Data\Music\Battle\Battle_03.mp3
+4974133|Data\Music\Battle\Battle_04.mp3
+3870720|Data\Music\Battle\Battle_05.mp3
+4303935|Data\Music\Battle\Battle_06.mp3
+4263184|Data\Music\Battle\Battle_07.mp3
+120373|Data\Music\Battle\Finale\Battle_01.mp3
+104699|Data\Music\Battle\Finale\Battle_02.mp3
+72098|Data\Music\Battle\Finale\Battle_03.mp3
+101565|Data\Music\Battle\Finale\Battle_04.mp3
+107207|Data\Music\Battle\Finale\Battle_05.mp3
+179305|Data\Music\Battle\Finale\Battle_06.mp3
+142316|Data\Music\Battle\Finale\Battle_07.mp3
+879552|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_City_Full.mp3
+879552|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_City_Perc.mp3
+879552|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_Rural_Full.mp3
+879552|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_Rural_Full(alt1).mp3
+1098432|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_Rural_Perc.mp3
+1098432|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_Rural_Perc(alt1).mp3
+1098432|Data\Music\BTTL\Evil1\mus_BTTL_Lp_Evil1_Rural_Perc(alt2).mp3
+893952|Data\Music\BTTL\Evil2\mus_BTTL_Lp_Evil2_City_Full.mp3
+893952|Data\Music\BTTL\Evil2\mus_BTTL_Lp_Evil2_City_Perc.mp3
+893952|Data\Music\BTTL\Evil2\mus_BTTL_Lp_Evil2_Rural_Full.mp3
+893952|Data\Music\BTTL\Evil2\mus_BTTL_Lp_Evil2_Rural_Full(alt1).mp3
+891648|Data\Music\BTTL\Evil2\mus_BTTL_Lp_Evil2_Rural_Perc.mp3
+893952|Data\Music\BTTL\Evil2\mus_BTTL_Lp_Evil2_Rural_Perc(alt1).mp3
+855360|Data\Music\BTTL\Evil3\mus_BTTL_Lp_Evil3_City_Full.mp3
+832320|Data\Music\BTTL\Evil3\mus_BTTL_Lp_Evil3_City_Perc.mp3
+869184|Data\Music\BTTL\Evil3\mus_BTTL_Lp_Evil3_Rural_Full.mp3
+869760|Data\Music\BTTL\Evil3\mus_BTTL_Lp_Evil3_Rural_Perc.mp3
+1045440|Data\Music\BTTL\Evil4\mus_BTTL_Lp_Evil4_City_Full.mp3
+1045440|Data\Music\BTTL\Evil4\mus_BTTL_Lp_Evil4_City_Perc.mp3
+1044864|Data\Music\BTTL\Evil4\mus_BTTL_Lp_Evil4_Rural_Full.mp3
+1046016|Data\Music\BTTL\Evil4\mus_BTTL_Lp_Evil4_Rural_Perc.mp3
+957888|Data\Music\BTTL\Good1\mus_BTTL_Lp_Good1_City_Full.mp3
+972864|Data\Music\BTTL\Good1\mus_BTTL_Lp_Good1_City_Perc.mp3
+1215360|Data\Music\BTTL\Good1\mus_BTTL_Lp_Good1_Rural_Full.mp3
+1215360|Data\Music\BTTL\Good1\mus_BTTL_Lp_Good1_Rural_Perc.mp3
+991296|Data\Music\BTTL\Good2\mus_BTTL_Lp_Good2_City_Full.mp3
+991296|Data\Music\BTTL\Good2\mus_BTTL_Lp_Good2_City_Perc.mp3
+977472|Data\Music\BTTL\Good2\mus_BTTL_Lp_Good2_Rural_Full.mp3
+991296|Data\Music\BTTL\Good2\mus_BTTL_Lp_Good2_Rural_Full(alt1).mp3
+977472|Data\Music\BTTL\Good2\mus_BTTL_Lp_Good2_Rural_Perc.mp3
+991296|Data\Music\BTTL\Good2\mus_BTTL_Lp_Good2_Rural_Perc(alt1).mp3
+1615104|Data\Music\BTTL\Good3\mus_BTTL_Lp_Good3_City_Full.mp3
+1615680|Data\Music\BTTL\Good3\mus_BTTL_Lp_Good3_City_Perc.mp3
+1615104|Data\Music\BTTL\Good3\mus_BTTL_Lp_Good3_Rural_Full.mp3
+1615104|Data\Music\BTTL\Good3\mus_BTTL_Lp_Good3_Rural_Perc.mp3
+1207296|Data\Music\BTTL\Good4\mus_BTTL_Lp_Good4_City_Full.mp3
+1206144|Data\Music\BTTL\Good4\mus_BTTL_Lp_Good4_City_Perc.mp3
+1206144|Data\Music\BTTL\Good4\mus_BTTL_Lp_Good4_Rural_Full.mp3
+1206720|Data\Music\BTTL\Good4\mus_BTTL_Lp_Good4_Rural_Perc.mp3
+2924928|Data\Music\DNGN\Dungeon1\mus_DNGN_One_1Low.mp3
+3070080|Data\Music\DNGN\Dungeon1\mus_DNGN_One_1Low(alt).mp3
+2924928|Data\Music\DNGN\Dungeon1\mus_DNGN_One_2Mid.mp3
+2924928|Data\Music\DNGN\Dungeon1\mus_DNGN_One_3High.mp3
+3075264|Data\Music\DNGN\Dungeon2\mus_DNGN_Two_1Low.mp3
+3123072|Data\Music\DNGN\Dungeon2\mus_DNGN_Two_1Low(alt1).mp3
+3075264|Data\Music\DNGN\Dungeon2\mus_DNGN_Two_2Mid.mp3
+3075264|Data\Music\DNGN\Dungeon2\mus_DNGN_Two_3High.mp3
+2984832|Data\Music\DNGN\Dungeon3\mus_DNGN_Three_1Low.mp3
+2984832|Data\Music\DNGN\Dungeon3\mus_DNGN_Three_2Mid.mp3
+3070080|Data\Music\DNGN\Dungeon3\mus_DNGN_Three_2Mid(alt1).mp3
+2984832|Data\Music\DNGN\Dungeon3\mus_DNGN_Three_3High.mp3
+3113280|Data\Music\DNGN\Dungeon4\mus_DNGN_Four_1Low.mp3
+3113280|Data\Music\DNGN\Dungeon4\mus_DNGN_Four_2Mid.mp3
+3113280|Data\Music\DNGN\Dungeon4\mus_DNGN_Four_3High.mp3
+3123648|Data\Music\DNGN\Dungeon5\mus_DNGN_Five_1Low.mp3
+3123648|Data\Music\DNGN\Dungeon5\mus_DNGN_Five_2Mid.mp3
+3135168|Data\Music\DNGN\Dungeon5\mus_DNGN_Five_2Mid(alt1).mp3
+3123648|Data\Music\DNGN\Dungeon5\mus_DNGN_Five_3High.mp3
+3074112|Data\Music\DNGN\Dungeon6\mus_DNGN_Six_1Low.mp3
+3074112|Data\Music\DNGN\Dungeon6\mus_DNGN_Six_2Mid.mp3
+3074112|Data\Music\DNGN\Dungeon6\mus_DNGN_Six_3High.mp3
+2875392|Data\Music\DNGN\Dungeon7\mus_DNGN_Seven_1Low.mp3
+2875392|Data\Music\DNGN\Dungeon7\mus_DNGN_Seven_2Mid.mp3
+2875392|Data\Music\DNGN\Dungeon7\mus_DNGN_Seven_3High.mp3
+3218112|Data\Music\DNGN\Dungeon8\mus_DNGN_Eight_1Low.mp3
+3218112|Data\Music\DNGN\Dungeon8\mus_DNGN_Eight_2Mid.mp3
+3218112|Data\Music\DNGN\Dungeon8\mus_DNGN_Eight_3High.mp3
+6020224|Data\Music\Dungeon\Dungeon_01.mp3
+5751058|Data\Music\Dungeon\Dungeon_02.mp3
+6117065|Data\Music\Dungeon\Dungeon_03.mp3
+6049774|Data\Music\Dungeon\Dungeon_04.mp3
+5512174|Data\Music\Dungeon\Dungeon_05.mp3
+840420|Data\Music\Endgame\Endgame_01.mp3
+337212|Data\Music\Endgame\Endgame_02.mp3
+337212|Data\Music\Endgame\Endgame_03.mp3
+385236|Data\Music\Endgame\Endgame_04.mp3
+385236|Data\Music\Endgame\Endgame_05.mp3
+481284|Data\Music\Endgame\Endgame_06.mp3
+481284|Data\Music\Endgame\Endgame_07.mp3
+1200600|Data\Music\Endgame\Endgame_08.mp3
+1152576|Data\Music\Endgame\Endgame_09.mp3
+1248624|Data\Music\Endgame\Endgame_11.mp3
+1396872|Data\Music\Endgame\Endgame_12.mp3
+1396872|Data\Music\Endgame\Endgame_14.mp3
+1280988|Data\Music\Endgame\Endgame_15.mp3
+1200600|Data\Music\Endgame\Endgame_17.mp3
+1152576|Data\Music\Endgame\Endgame_18.mp3
+481284|Data\Music\Endgame\Endgame_19.mp3
+4950771|Data\Music\Explore\Explore_01.mp3
+5835173|Data\Music\Explore\Explore_02.mp3
+5746962|Data\Music\Explore\Explore_03.mp3
+6855808|Data\Music\Explore\Explore_04.mp3
+5780608|Data\Music\Explore\Explore_05.mp3
+4720768|Data\Music\Explore\Explore_06.mp3
+5937865|Data\Music\Explore\Explore_07.mp3
+3275929|Data\Music\Fallout1and2\Fallout\01MetallicMonks.mp3
+3217832|Data\Music\Fallout1and2\Fallout\02DesertWind.mp3
+3904121|Data\Music\Fallout1and2\Fallout\03ATradersLife.mp3
+3865669|Data\Music\Fallout1and2\Fallout\04TheVaultoftheFuture.mp3
+3271331|Data\Music\Fallout1and2\Fallout\05IndustrialJunk.mp3
+2940725|Data\Music\Fallout1and2\Fallout\06MoribundWorld.mp3
+3173947|Data\Music\Fallout1and2\Fallout\07VatsofGoo.mp3
+3274675|Data\Music\Fallout1and2\Fallout\08CityoftheDead.mp3
+3912063|Data\Music\Fallout1and2\Fallout\09SecondChance.mp3
+3736520|Data\Music\Fallout1and2\Fallout\10UndergroundTroubles.mp3
+3629522|Data\Music\Fallout1and2\Fallout\11CityofLostAngels.mp3
+2868836|Data\Music\Fallout1and2\Fallout\12FollowersCredo.mp3
+3807155|Data\Music\Fallout1and2\Fallout\13RadiationStorm.mp3
+3167259|Data\Music\Fallout1and2\Fallout\14AcolytesoftheNewgod.mp3
+3015122|Data\Music\Fallout1and2\Fallout\15FlameoftheAncientWorld.mp3
+3201114|Data\Music\Fallout1and2\Fallout\16KhansofNewCalifornia.mp3
+3368225|Data\Music\Fallout1and2\Fallout2\Arroyo.mp3
+3304694|Data\Music\Fallout1and2\Fallout2\Modoc.mp3
+3193520|Data\Music\Fallout1and2\Fallout2\NewReno.mp3
+3464774|Data\Music\Fallout1and2\Fallout2\Redding.mp3
+3976362|Data\Music\Fallout1and2\Fallout2\SanFrancisco.mp3
+3226540|Data\Music\Fallout1and2\Fallout2\VaultCity.mp3
+1640385|Data\Music\Fallout1and2\Fallout2\Worldmap1.mp3
+1224516|Data\Music\Fallout1and2\Fallout2\Worldmap2.mp3
+3194496|Data\Music\LOC\CaesarsLegion\mus_LOC_Caesar_Day_1Low.mp3
+3194496|Data\Music\LOC\CaesarsLegion\mus_LOC_Caesar_Day_2Mid.mp3
+3194496|Data\Music\LOC\CaesarsLegion\mus_LOC_Caesar_Day_3High.mp3
+3210624|Data\Music\LOC\CaesarsLegion\mus_LOC_Caesar_Night_1Low.mp3
+3210624|Data\Music\LOC\CaesarsLegion\mus_LOC_Caesar_Night_2Mid.mp3
+3210624|Data\Music\LOC\CaesarsLegion\mus_LOC_Caesar_Night_3High.mp3
+2920320|Data\Music\LOC\CorporateRuins\mus_LOC_CorpRuins_Day_1Low.mp3
+2920320|Data\Music\LOC\CorporateRuins\mus_LOC_CorpRuins_Day_2Mid.mp3
+2920320|Data\Music\LOC\CorporateRuins\mus_LOC_CorpRuins_Day_3High.mp3
+2910528|Data\Music\LOC\CorporateRuins\mus_LOC_CorpRuins_Night_1Low.mp3
+2910528|Data\Music\LOC\CorporateRuins\mus_LOC_CorpRuins_Night_2Mid.mp3
+2910528|Data\Music\LOC\CorporateRuins\mus_LOC_CorpRuins_Night_3High.mp3
+3184128|Data\Music\LOC\DesertExploration\mus_LOC_DesExpl_Day_1Low.mp3
+3184128|Data\Music\LOC\DesertExploration\mus_LOC_DesExpl_Day_2Mid.mp3
+3184128|Data\Music\LOC\DesertExploration\mus_LOC_DesExpl_Day_3High.mp3
+3086208|Data\Music\LOC\DesertExploration\mus_LOC_DesExpl_Night_1Low.mp3
+3086208|Data\Music\LOC\DesertExploration\mus_LOC_DesExpl_Night_2Mid.mp3
+3086208|Data\Music\LOC\DesertExploration\mus_LOC_DesExpl_Night_3High.mp3
+2950848|Data\Music\LOC\DesertSettlement\mus_LOC_DesSttl_Day_1Low.mp3
+2950848|Data\Music\LOC\DesertSettlement\mus_LOC_DesSttl_Day_2Mid.mp3
+2950848|Data\Music\LOC\DesertSettlement\mus_LOC_DesSttl_Day_3High.mp3
+2962944|Data\Music\LOC\DesertSettlement\mus_LOC_DesSttl_Night_1Low.mp3
+2962944|Data\Music\LOC\DesertSettlement\mus_LOC_DesSttl_Night_2Mid.mp3
+2962944|Data\Music\LOC\DesertSettlement\mus_LOC_DesSttl_Night_3High.mp3
+3093696|Data\Music\LOC\Freeside\mus_LOC_Freeside_Day_1Low.mp3
+3093696|Data\Music\LOC\Freeside\mus_LOC_Freeside_Day_2Mid.mp3
+3093696|Data\Music\LOC\Freeside\mus_LOC_Freeside_Day_3High.mp3
+3031488|Data\Music\LOC\Freeside\mus_LOC_Freeside_Night_1Low.mp3
+3031488|Data\Music\LOC\Freeside\mus_LOC_Freeside_Night_2Mid.mp3
+3031488|Data\Music\LOC\Freeside\mus_LOC_Freeside_Night_3High.mp3
+2971008|Data\Music\LOC\HooverDam\mus_LOC_Hoover_Caesar_1Low.mp3
+2971008|Data\Music\LOC\HooverDam\mus_LOC_Hoover_Caesar_2Mid.mp3
+2971008|Data\Music\LOC\HooverDam\mus_LOC_Hoover_Caesar_3High.mp3
+2979072|Data\Music\LOC\HooverDam\mus_LOC_Hoover_NCR_1Low.mp3
+2979072|Data\Music\LOC\HooverDam\mus_LOC_Hoover_NCR_2Mid.mp3
+2979072|Data\Music\LOC\HooverDam\mus_LOC_Hoover_NCR_3High.mp3
+2931840|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Day_1Low.mp3
+2936448|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Day_2Mid.mp3
+2936448|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Day_3High.mp3
+2979648|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Day_3High(alt1).mp3
+2922624|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Night_1Low.mp3
+2922624|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Night_2Mid.mp3
+2922624|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Night_3High.mp3
+3065472|Data\Music\LOC\IndustrialCity\mus_LOC_Industrial_Night_3High(alt1).mp3
+2932992|Data\Music\LOC\Jacobstown\mus_LOC_Jacobstown_Day_1Low.mp3
+2932992|Data\Music\LOC\Jacobstown\mus_LOC_Jacobstown_Day_2Mid.mp3
+2932992|Data\Music\LOC\Jacobstown\mus_LOC_Jacobstown_Day_3High.mp3
+2884032|Data\Music\LOC\Jacobstown\mus_LOC_Jacobstown_Night_1Low.mp3
+2884032|Data\Music\LOC\Jacobstown\mus_LOC_Jacobstown_Night_2Mid.mp3
+2884032|Data\Music\LOC\Jacobstown\mus_LOC_Jacobstown_Night_3High.mp3
+2983680|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Day_1Low.mp3
+2983680|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Day_2Mid.mp3
+2983680|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Day_3High.mp3
+3173760|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Day_3High(alt1).mp3
+2956032|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Night_1Low.mp3
+2956032|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Night_2Mid.mp3
+2956032|Data\Music\LOC\LargerTown\mus_LOC_LrgTown_Night_3High.mp3
+2960640|Data\Music\LOC\Mountain\mus_LOC_Mountain_Day_1Low.mp3
+2960640|Data\Music\LOC\Mountain\mus_LOC_Mountain_Day_2Mid.mp3
+2960640|Data\Music\LOC\Mountain\mus_LOC_Mountain_Day_3High.mp3
+2960640|Data\Music\LOC\Mountain\mus_LOC_Mountain_Night_1Low.mp3
+2960640|Data\Music\LOC\Mountain\mus_LOC_Mountain_Night_2Mid.mp3
+2960640|Data\Music\LOC\Mountain\mus_LOC_Mountain_Night_3High.mp3
+2916288|Data\Music\LOC\NewCaliforniaRepublic\mus_LOC_CalRepublic_Day_1Low.mp3
+2916288|Data\Music\LOC\NewCaliforniaRepublic\mus_LOC_CalRepublic_Day_2Mid.mp3
+2916288|Data\Music\LOC\NewCaliforniaRepublic\mus_LOC_CalRepublic_Day_3High.mp3
+2987712|Data\Music\LOC\NewCaliforniaRepublic\mus_LOC_CalRepublic_Night_1Low.mp3
+2987712|Data\Music\LOC\NewCaliforniaRepublic\mus_LOC_CalRepublic_Night_2Mid.mp3
+2987712|Data\Music\LOC\NewCaliforniaRepublic\mus_LOC_CalRepublic_Night_3High.mp3
+4729536|Data\Music\OLD\FO1\mus_FO1_AcolytesOfTheNewGod.mp3
+5428800|Data\Music\OLD\FO1\mus_FO1_CityOfLostAngels.mp3
+4891392|Data\Music\OLD\FO1\mus_FO1_CityOfTheDead.mp3
+4820544|Data\Music\OLD\FO1\mus_FO1_DesertWind.mp3
+4500864|Data\Music\OLD\FO1\mus_FO1_FlameOfTheAncientWorld.mp3
+4910400|Data\Music\OLD\FO1\mus_FO1_IndustrialJunk.mp3
+4902912|Data\Music\OLD\FO1\mus_FO1_MetallicMonks.mp3
+5700672|Data\Music\OLD\FO1\mus_FO1_RadiationStorm.mp3
+5851584|Data\Music\OLD\FO1\mus_FO1_SecondChance.mp3
+5800320|Data\Music\OLD\FO1\mus_FO1_TheVaultOfTheFuture.mp3
+5607360|Data\Music\OLD\FO1\mus_FO1_UndergroundTrouble.mp3
+4848192|Data\Music\OLD\FO2\mus_FO2_Modoc.mp3
+5058432|Data\Music\OLD\FO2\mus_FO2_Redding.mp3
+2346624|Data\Music\OLD\FO3\mus_FO3_Base2.mp3
+2411712|Data\Music\OLD\FO3\mus_FO3_Base3.mp3
+2483136|Data\Music\OLD\FO3\mus_FO3_Base5.mp3
+382464|Data\Music\OLD\FO3\mus_FO3_Death.mp3
+5244480|Data\Music\OLD\FO3\mus_FO3_Dungeon1.mp3
+4927680|Data\Music\OLD\FO3\mus_FO3_Dungeon2.mp3
+5244480|Data\Music\OLD\FO3\mus_FO3_Dungeon3.mp3
+4999680|Data\Music\OLD\FO3\mus_FO3_Explore1.mp3
+5878080|Data\Music\OLD\FO3\mus_FO3_Explore3.mp3
+4956480|Data\Music\OLD\FO3\mus_FO3_Explore4.mp3
+4048128|Data\Music\OLD\FO3\mus_FO3_Explore5.mp3
+5090688|Data\Music\OLD\FO3\mus_FO3_Explore6.mp3
+4403328|Data\Music\Public\Public_01.mp3
+6577761|Data\Music\Public\Public_02.mp3
+5923237|Data\Music\Public\Public_03.mp3
+5858871|Data\Music\Public\Public_04.mp3
+5564105|Data\Music\Public\Public_05.mp3
+387072|Data\Music\SCR\mus_SCR_DeathStinger.mp3
+2911680|Data\Music\SCR\mus_SCR_DocMitchell.mp3
+715392|Data\Music\SCR\mus_SCR_GoodspringsStinger.mp3
+759168|Data\Music\SCR\mus_SCR_Muzak.mp3
+759168|Data\Music\SCR\mus_SCR_MuzakRadio.mp3
+1851264|Data\Music\SCR\mus_SCR_VegasStinger.mp3
+302976|Data\Music\SCR\mus_SCR_VictorySinger.mp3
+399168|Data\Music\SCR\mus_SCR_VictorySinger(alt1).mp3
+302976|Data\Music\SCR\mus_SCR_VictorySinger(alt2).mp3
+2880991|Data\Music\Special\1NoMusic.mp3
+292572|Data\Music\Special\Death.mp3
+5179776|Data\Music\Special\EndCredits.mp3
+1345957|Data\Music\Special\ExitTheVault.mp3
+4012416|Data\Music\Special\MainTitle.mp3
+2319744|Data\Music\Special\mus_endgameslideshow.mp3
+74880|Data\Music\Special\mus_endgametransitionstinger.mp3
+1018752|Data\Music\Special\mus_hailchief.mp3
+448389|Data\Music\Special\Success.mp3
+3959746|Data\Music\Tension\Tension_01.mp3
+2467004|Data\Music\TranquilityLane\MUS_TranquilityLane_01_LP.mp3
+2467004|Data\Music\TranquilityLane\MUS_TranquilityLane_02_LP.mp3
+3119|Data\NVSE\nvse_config.ini
+1001568|Data\Shaders\shaderpackage002.sdp
+1332844|Data\Shaders\shaderpackage003.sdp
+1375792|Data\Shaders\shaderpackage004.sdp
+1346644|Data\Shaders\shaderpackage006.sdp
+1388744|Data\Shaders\shaderpackage007.sdp
+1359440|Data\Shaders\shaderpackage009.sdp
+1337124|Data\Shaders\shaderpackage010.sdp
+1337124|Data\Shaders\shaderpackage011.sdp
+1380772|Data\Shaders\shaderpackage012.sdp
+1380772|Data\Shaders\shaderpackage013.sdp
+1351036|Data\Shaders\shaderpackage014.sdp
+1351036|Data\Shaders\shaderpackage015.sdp
+1393812|Data\Shaders\shaderpackage016.sdp
+1393812|Data\Shaders\shaderpackage017.sdp
+1367052|Data\Shaders\shaderpackage018.sdp
+1367052|Data\Shaders\shaderpackage019.sdp
+342934|Data\Sound\fx\amb\~dlc01\ambnvdlc01radiospeakersound.mp3
+444716|Data\Sound\fx\mus\bttl\finale\Battle_00.wav
+882664|Data\Sound\fx\mus\bttl\finale\Battle_01.wav
+767464|Data\Sound\fx\mus\bttl\finale\Battle_02.wav
+527848|Data\Sound\fx\mus\bttl\finale\Battle_03.wav
+744424|Data\Sound\fx\mus\bttl\finale\Battle_04.wav
+785896|Data\Sound\fx\mus\bttl\finale\Battle_05.wav
+1315816|Data\Sound\fx\mus\bttl\finale\Battle_06.wav
+1043944|Data\Sound\fx\mus\bttl\finale\Battle_07.wav
+5976196|Data\Sound\songs\radio\enclave\mus_enclave_america_mono.wav
+1093382|Data\Sound\songs\radio\enclave\mus_enclave_america.mp3
+2729092|Data\Sound\songs\radio\enclave\mus_enclave_battlehymn_mono.wav
+493192|Data\Sound\songs\radio\enclave\mus_enclave_battlehymn.mp3
+4231300|Data\Sound\songs\radio\enclave\mus_enclave_dixie_mono.wav
+759850|Data\Sound\songs\radio\enclave\mus_enclave_dixie.mp3
+3735684|Data\Sound\songs\radio\enclave\mus_enclave_montezuma_mono.wav
+666227|Data\Sound\songs\radio\enclave\mus_enclave_montezuma.mp3
+6222980|Data\Sound\songs\radio\enclave\mus_enclave_presidential_mono.wav
+1128072|Data\Sound\songs\radio\enclave\mus_enclave_presidential.mp3
+7250052|Data\Sound\songs\radio\enclave\mus_enclave_stars_mono.wav
+1320751|Data\Sound\songs\radio\enclave\mus_enclave_stars.mp3
+5017732|Data\Sound\songs\radio\enclave\mus_enclave_washington_mono.wav
+901436|Data\Sound\songs\radio\enclave\mus_enclave_washington.mp3
+6468740|Data\Sound\songs\radio\enclave\mus_enclave_yankee_mono.wav
+1166525|Data\Sound\songs\radio\enclave\mus_enclave_yankee.mp3
+2347712|Data\Sound\songs\radio\enclave\mus_march_washingtonpost_stereo_mono.wav
+2196793|Data\Sound\songs\radio\licensed\mus_billieholiday_crazy_mono.mp3
+8073256|Data\Sound\songs\radio\licensed\mus_billieholiday_crazy_mono.wav
+4451266|Data\Sound\songs\radio\licensed\mus_billieholiday_crazy.mp3
+2186762|Data\Sound\songs\radio\licensed\mus_billieholiday_easy_mono.mp3
+8034976|Data\Sound\songs\radio\licensed\mus_billieholiday_easy_mono.wav
+4370915|Data\Sound\songs\radio\licensed\mus_billieholiday_easy.mp3
+1935572|Data\Sound\songs\radio\licensed\mus_bobcrosby_happy_mono.mp3
+7106966|Data\Sound\songs\radio\licensed\mus_bobcrosby_happy_mono.wav
+3972809|Data\Sound\songs\radio\licensed\mus_bobcrosby_happy.mp3
+2050928|Data\Sound\songs\radio\licensed\mus_bobcrosby_way_mono.mp3
+7531544|Data\Sound\songs\radio\licensed\mus_bobcrosby_way_mono.wav
+4191611|Data\Sound\songs\radio\licensed\mus_bobcrosby_way.mp3
+2256878|Data\Sound\songs\radio\licensed\mus_coleporter_anything_mono.mp3
+8288280|Data\Sound\songs\radio\licensed\mus_coleporter_anything_mono.wav
+4525142|Data\Sound\songs\radio\licensed\mus_coleporter_anything.mp3
+2171928|Data\Sound\songs\radio\licensed\mus_dannykaye_civilization_mono.mp3
+7975452|Data\Sound\songs\radio\licensed\mus_dannykaye_civilization_mono.wav
+4342703|Data\Sound\songs\radio\licensed\mus_dannykaye_civilization.mp3
+2234621|Data\Sound\songs\radio\licensed\mus_ellafitzgerald_into_mono.mp3
+8205846|Data\Sound\songs\radio\licensed\mus_ellafitzgerald_into_mono.wav
+4485645|Data\Sound\songs\radio\licensed\mus_ellafitzgerald_into.mp3
+1706739|Data\Sound\songs\radio\licensed\mus_generic_boogie_mono.mp3
+6265898|Data\Sound\songs\radio\licensed\mus_generic_boogie_mono.wav
+3438657|Data\Sound\songs\radio\licensed\mus_generic_boogie.mp3
+2343082|Data\Sound\songs\radio\licensed\mus_generic_fox_mono.mp3
+8604410|Data\Sound\songs\radio\licensed\mus_generic_fox_mono.wav
+4698804|Data\Sound\songs\radio\licensed\mus_generic_fox.mp3
+2031807|Data\Sound\songs\radio\licensed\mus_generic_jazzy_mono.mp3
+7459368|Data\Sound\songs\radio\licensed\mus_generic_jazzy_mono.wav
+4071865|Data\Sound\songs\radio\licensed\mus_generic_jazzy.mp3
+1176349|Data\Sound\songs\radio\licensed\mus_generic_jolly_mono.mp3
+4316866|Data\Sound\songs\radio\licensed\mus_generic_jolly_mono.wav
+2407343|Data\Sound\songs\radio\licensed\mus_generic_jolly.mp3
+1302990|Data\Sound\songs\radio\licensed\mus_generic_pink_mono.mp3
+4782530|Data\Sound\songs\radio\licensed\mus_generic_pink_mono.wav
+2615487|Data\Sound\songs\radio\licensed\mus_generic_pink.mp3
+2135879|Data\Sound\songs\radio\licensed\mus_generic_rhythmforyou_mono.mp3
+7843010|Data\Sound\songs\radio\licensed\mus_generic_rhythmforyou_mono.wav
+4300071|Data\Sound\songs\radio\licensed\mus_generic_rhythmforyou.mp3
+1206755|Data\Sound\songs\radio\licensed\mus_generic_sunning_mono.mp3
+4429228|Data\Sound\songs\radio\licensed\mus_generic_sunning_mono.wav
+2434301|Data\Sound\songs\radio\licensed\mus_generic_sunning.mp3
+2138700|Data\Sound\songs\radio\licensed\mus_generic_swingdoors_mono.mp3
+7853534|Data\Sound\songs\radio\licensed\mus_generic_swingdoors_mono.wav
+4296310|Data\Sound\songs\radio\licensed\mus_generic_swingdoors.mp3
+2230546|Data\Sound\songs\radio\licensed\mus_inkspots_idont_mono.mp3
+8191640|Data\Sound\songs\radio\licensed\mus_inkspots_idont_mono.wav
+4422324|Data\Sound\songs\radio\licensed\mus_inkspots_idont.mp3
+2043405|Data\Sound\songs\radio\licensed\mus_inkspots_maybe_mono.mp3
+7503552|Data\Sound\songs\radio\licensed\mus_inkspots_maybe_mono.wav
+4088793|Data\Sound\songs\radio\licensed\mus_inkspots_maybe.mp3
+1751565|Data\Sound\songs\radio\licensed\mus_roybrown_butcher_mono.mp3
+6431272|Data\Sound\songs\radio\licensed\mus_roybrown_butcher_mono.wav
+3500097|Data\Sound\songs\radio\licensed\mus_roybrown_butcher.mp3
+1829619|Data\Sound\songs\radio\licensed\mus_roybrown_mighty_mono.mp3
+6717472|Data\Sound\songs\radio\licensed\mus_roybrown_mighty_mono.wav
+3681283|Data\Sound\songs\radio\licensed\mus_roybrown_mighty.mp3
+1349172|Data\Sound\songs\radio\licensed\mus_texbeneke_guy_mono.mp3
+4958240|Data\Sound\songs\radio\licensed\mus_texbeneke_guy_mono.wav
+2700750|Data\Sound\songs\radio\licensed\mus_texbeneke_guy.mp3
+1094455|Data\Sound\songs\radio\vault101\mus_vault101_01_mono.mp3
+6883358|Data\Sound\songs\radio\vault101\mus_vault101_01_mono.wav
+1239095|Data\Sound\songs\radio\vault101\mus_vault101_02_mono.mp3
+7794696|Data\Sound\songs\radio\vault101\mus_vault101_02_mono.wav
+1141998|Data\Sound\songs\radio\vault101\mus_vault101_03_mono.mp3
+7183402|Data\Sound\songs\radio\vault101\mus_vault101_03_mono.wav
+940489|Data\Sound\songs\radio\vault101\mus_vault101_04_mono.mp3
+5913630|Data\Sound\songs\radio\vault101\mus_vault101_04_mono.wav
+1109998|Data\Sound\songs\radio\vault101\mus_vault101_05_mono.mp3
+6981662|Data\Sound\songs\radio\vault101\mus_vault101_05_mono.wav
+971209|Data\Sound\songs\radio\vault101\mus_vault101_06_mono.mp3
+6107178|Data\Sound\songs\radio\vault101\mus_vault101_06_mono.wav
+7404042|Data\Sound\songs\radio\violin\mus_violin_noodling_01_radio_mono.wav
+2016860|Data\Sound\songs\radio\violin\mus_violin_noodling_01_radio.mp3
+7399434|Data\Sound\songs\radio\violin\mus_violin_noodling_02_radio_mono.wav
+2015606|Data\Sound\songs\radio\violin\mus_violin_noodling_02_radio.mp3
+7309578|Data\Sound\songs\radio\violin\mus_violin_noodling_03_radio_mono.wav
+1991155|Data\Sound\songs\radio\violin\mus_violin_noodling_03_radio.mp3
+5381130|Data\Sound\songs\radio\violin\mus_violin_noodling_04_radio_mono.wav
+1466407|Data\Sound\songs\radio\violin\mus_violin_noodling_04_radio.mp3
+6920202|Data\Sound\songs\radio\violin\mus_violin_noodling_05_radio_mono.wav
+1885203|Data\Sound\songs\radio\violin\mus_violin_noodling_05_radio.mp3
+3872010|Data\Sound\songs\radio\violin\mus_violin_noodling_06_radio_mono.wav
+1055763|Data\Sound\songs\radio\violin\mus_violin_noodling_06_radio.mp3
+9885450|Data\Sound\songs\radio\violin\mus_violin_partitano3gigue_bach_radio_mono.wav
+2692073|Data\Sound\songs\radio\violin\mus_violin_partitano3gigue_bach_radio.mp3
+19889418|Data\Sound\songs\radio\violin\mus_violin_partitano3p_bach_radio_mono.wav
+5414241|Data\Sound\songs\radio\violin\mus_violin_partitano3p_bach_radio.mp3
+22656522|Data\Sound\songs\radio\violin\mus_violin_sonatano2grave_bach_radio_mono.wav
+6167194|Data\Sound\songs\radio\violin\mus_violin_sonatano2grave_bach_radio.mp3
+33941514|Data\Sound\songs\radio\violin\mus_violin_vc_1stmov_dvorak_radio_mono.wav
+9237941|Data\Sound\songs\radio\violin\mus_violin_vc_1stmov_dvorak_radio.mp3
+27852042|Data\Sound\songs\radio\violin\mus_violin_vc_2ndmov_dvorak_radio_mono.wav
+7580941|Data\Sound\songs\radio\violin\mus_violin_vc_2ndmov_dvorak_radio.mp3
+27863562|Data\Sound\songs\radio\violin\mus_violin_z_sarasate_radio_mono.wav
+7584076|Data\Sound\songs\radio\violin\mus_violin_z_sarasate_radio.mp3
+4673100|Data\Sound\songs\radionv\MUS_Aint_That_A_Kick_In_the_Head.mp3
+3037208|Data\Sound\songs\radionv\MUS_American_Swing.mp3
+7628907|Data\Sound\songs\radionv\MUS_Big_Iron.mp3
+5493136|Data\Sound\songs\radionv\MUS_Blue_Moon.mp3
+4660561|Data\Sound\songs\radionv\MUS_Blues_For_You.mp3
+5448832|Data\Sound\songs\radionv\MUS_Cobwebs_and_Rainbows.mp3
+13316496|Data\Sound\songs\radionv\MUS_Concerto_For_2_Vl_Str_In_D_Minor.mp3
+8199839|Data\Sound\songs\radionv\MUS_Concerto_Grosso_In_B_Minor_Allegro_01.mp3
+6887448|Data\Sound\songs\radionv\MUS_Concerto_Grosso_In_B_Minor_Allegro_02.mp3
+4683131|Data\Sound\songs\radionv\MUS_EddyArnold_Rca_ItsASin.mp3
+3012966|Data\Sound\songs\radionv\MUS_Flower_Duet_Lakm_KPM.mp3
+4546876|Data\Sound\songs\radionv\MUS_Four_Seasons_No_4_The_Winter.mp3
+5672022|Data\Sound\songs\radionv\MUS_Goin_Under.mp3
+4146471|Data\Sound\songs\radionv\MUS_Hallo_Mister_X.mp3
+3752754|Data\Sound\songs\radionv\MUS_Happy_Times.mp3
+4930563|Data\Sound\songs\radionv\MUS_Heartaches_by_the_Number.mp3
+4857002|Data\Sound\songs\radionv\MUS_HomeOnTheWastes.mp3
+5605149|Data\Sound\songs\radionv\MUS_I_m_Movin_Out.mp3
+6937603|Data\Sound\songs\radionv\MUS_I_m_So_Blue.mp3
+5988835|Data\Sound\songs\radionv\MUS_In_The_Shadow_Of_The_Valley.mp3
+4518455|Data\Sound\songs\radionv\MUS_Its_A_Sin_To_Tell_A_Lie.mp3
+9543996|Data\Sound\songs\radionv\MUS_Jazz_Blues_GT.mp3
+7018687|Data\Sound\songs\radionv\MUS_Jazz_Club_Blues_CAS.mp3
+6410138|Data\Sound\songs\radionv\MUS_Jingle_Jangle_Jingle.mp3
+4668920|Data\Sound\songs\radionv\MUS_Joe_Cool_CAS.mp3
+5860104|Data\Sound\songs\radionv\MUS_Johnny_Guitar.mp3
+5392825|Data\Sound\songs\radionv\MUS_Lazy_Day_Blues.mp3
+5881002|Data\Sound\songs\radionv\MUS_Let_s_Ride_Into_The_Sunset_Together.mp3
+4814370|Data\Sound\songs\radionv\MUS_Lone_Star.mp3
+4976538|Data\Sound\songs\radionv\MUS_Love_Me_As_Though_No_Tomorrow.mp3
+4118886|Data\Sound\songs\radionv\MUS_Mad_About_The_Boy.mp3
+2610889|Data\Sound\songs\radionv\MUS_Manhattan.mp3
+3822971|Data\Sound\songs\radionv\MUS_NewVegasValley.mp3
+10811248|Data\Sound\songs\radionv\MUS_Piano_Concerto_No_21__Elvira_Madigan.mp3
+11507568|Data\Sound\songs\radionv\MUS_Ride_Of_The_Valkyries_01.mp3
+5379451|Data\Sound\songs\radionv\MUS_Roundhouse_Rock.mp3
+2877547|Data\Sound\songs\radionv\MUS_Sit_And_Dream.mp3
+5096910|Data\Sound\songs\radionv\MUS_Sleepy_Town_Blues_CAS.mp3
+3986811|Data\Sound\songs\radionv\MUS_Slow_Bounce.mp3
+5118644|Data\Sound\songs\radionv\MUS_Slow_Sax_KOS.mp3
+3913250|Data\Sound\songs\radionv\MUS_Somethings_Gotta_Give.mp3
+5247376|Data\Sound\songs\radionv\MUS_Spring_Song_KPMC.mp3
+5544127|Data\Sound\songs\radionv\MUS_Stars_Of_The_Midnight_Range.mp3
+5975461|Data\Sound\songs\radionv\MUS_Strahlende_Trompete.mp3
+4439879|Data\Sound\songs\radionv\MUS_StreetsOfNewReno.mp3
+3384114|Data\Sound\songs\radionv\MUS_Von_Spanien_Nach_S_damerika.mp3
+5661155|Data\Sound\songs\radionv\MUS_Where_Have_You_Been_All_My_Life.mp3
+6476176|Data\Sound\songs\radionv\MUS_Why_Dont_You_Do_Right.mp3
+3031039|Data\Sound\songs\radionvdlc01\mus_dlc01_american_swing.mp3
+768626|Data\Sound\songs\radionvdlc01\mus_dlc01_dean.mp3
+1873919|Data\Sound\songs\radionvdlc01\mus_dlc01_veratheme_01.mp3
+4291921|Data\Sound\songs\radionvdlc03\mus_dlc01_veratheme_01.mp3
+3090848|Data\Video\1 year later.bik
+2101488|Data\Video\2 weeks later.bik
+3606124|Data\Video\3 years later.bik
+3094896|Data\Video\6 years later.bik
+3426348|Data\Video\9 years later.bik
+27032008|Data\Video\B01.bik
+11329272|Data\Video\B02.bik
+11328528|Data\Video\B03.bik
+10824760|Data\Video\B04.bik
+12628628|Data\Video\B05.bik
+12022424|Data\Video\B06.bik
+12473860|Data\Video\B07.bik
+20809964|Data\Video\B08.bik
+41167272|Data\Video\B09.bik
+40367752|Data\Video\B10.bik
+23029160|Data\Video\B11.bik
+43907220|Data\Video\B12.bik
+43906968|Data\Video\B13.bik
+47350948|Data\Video\B14.bik
+41550464|Data\Video\B15.bik
+41550720|Data\Video\B16.bik
+41032024|Data\Video\B17.bik
+39353508|Data\Video\B18.bik
+10375640|Data\Video\B19.bik
+10375144|Data\Video\B20.bik
+10375452|Data\Video\B21.bik
+10375560|Data\Video\B22.bik
+10375144|Data\Video\B23.bik
+10375508|Data\Video\B24.bik
+10377020|Data\Video\B25.bik
+10376684|Data\Video\B26.bik
+41150312|Data\Video\B27.bik
+41150192|Data\Video\B28.bik
+41150320|Data\Video\B29.bik
+40356560|Data\Video\B30.bik
+330884112|Data\Video\Fallout INTRO Vsk.bik
+353301852|Data\Video\FNVIntro.bik
