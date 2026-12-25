@@ -53,10 +53,40 @@ impl<R: Read> Read for Meter<R> {
 fn digest(p: &Path) -> Result<String> {
     Ok(digest_len(p)?.0)
 }
+fn retry_io<T>(mut op: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    for delay in [50, 100, 200, 400, 800] {
+        match op() {
+            Err(e) if matches!(e.raw_os_error(), Some(32 | 33)) && !STOP.load(Relaxed) => {
+                thread::sleep(Duration::from_millis(delay))
+            }
+            other => return other,
+        }
+    }
+    op()
+}
+#[test]
+fn retries_locks_only() {
+    let mut n = 0;
+    let value = retry_io(|| {
+        n += 1;
+        if n == 1 {
+            Err(io::Error::from_raw_os_error(32))
+        } else {
+            Ok(7)
+        }
+    })
+    .unwrap();
+    assert_eq!((n, value), (2, 7));
+    let _ = retry_io::<()>(|| {
+        n += 1;
+        Err(io::Error::from_raw_os_error(5))
+    });
+    assert_eq!(n, 3);
+}
 fn digest_len(p: &Path) -> Result<(String, u64)> {
     let mut size = 0;
     let mut h = Sha256::new();
-    let mut f = File::open(p)?;
+    let mut f = retry_io(|| File::open(p))?;
     thread_local! {static BUF:std::cell::RefCell<Vec<u8>>=std::cell::RefCell::new(vec![0;262144]);}
     BUF.with_borrow_mut(|b| {
         loop {
@@ -145,6 +175,9 @@ fn configure(stage: &Path, mo: &Path, game: &Path, mode: &str, window: bool) -> 
     ] {
         fs::create_dir_all(stage.join(d))?
     }
+    let saves = stage.join(PROFILE).join("saves");
+    win::check_path(&saves)?;
+    fs::create_dir_all(saves)?;
     fs::write(stage.join("portable.txt"), "")?;
     let nv = stage.join(r"overwrite\NVSE\nvse_config.ini");
     if !nv.exists() {
@@ -389,8 +422,7 @@ fn repair(
         let p = game.join(k);
         win::check_path(&p)?;
         let good = &hashes[*k];
-        let exists = p.try_exists()?;
-        let broken = if !exists {
+        let broken = if !p.try_exists()? {
             true
         } else if quick && known.get(*k) == Some(&fingerprint(&p, good)?) {
             false
@@ -605,6 +637,17 @@ fn execute(
     if action == 5 {
         return service::health(&mo, &game, &bundle);
     }
+    if action == 0 {
+        for p in [&mo, &game] {
+            for ancestor in p.ancestors().skip(1) {
+                ensure!(
+                    !ancestor.join("ModOrganizer.exe").try_exists()?
+                        && !ancestor.join("FalloutNV.exe").try_exists()?,
+                    "Do not install inside an existing game or MO2 folder"
+                );
+            }
+        }
+    }
     let _locks = [lock(&mo)?, lock(&game)?];
     if action != 0 {
         service::pair(&mo, &game)?;
@@ -678,6 +721,12 @@ fn execute(
         win::free(&mo)? >> 30,
         required,
     );
+    let eligible = eligible
+        && !(policy == Mode::Auto
+            && disks[0] == win::Disk::Hdd
+            && disks[2] == win::Disk::Hdd
+            && !win::distinct(&bundle, &game)
+            && !ms.join(".wsg-verified").join(TTW).is_file());
     let ssd = if eligible && !ms.join(".wsg-verified").join(TTW).is_file() {
         let start = Instant::now();
         let n = io::copy(
@@ -732,10 +781,16 @@ fn execute(
         }
     }
     let cache = ms.join(".wsg-verified");
+    // Only discard the known incomplete cache in the locked, marker-validated staging tree.
+    let partial = cache.join("TTW.partial");
+    if partial.is_file() {
+        retry_io(|| fs::remove_file(&partial))?;
+        report("Removed interrupted TTW cache copy".into());
+    }
     fs::create_dir_all(&cache)?;
     let mut schedule = perf::Scheduler::new(policy, disks);
     let mut seen = std::collections::HashSet::new();
-    let mut plans = Vec::new();
+    let mut plans = Vec::with_capacity(jobs.len());
     let deep = indexed::DEEP.load(Relaxed);
     let mut budget = 0;
     for (name, id) in &jobs {
@@ -757,9 +812,46 @@ fn execute(
         plans.push(plan);
     }
     drop(seen);
+    engine::FILES.store(plans.iter().map(|p| p.files.len() as u64).sum(), Relaxed);
     if deep {
         TOTAL.fetch_add(budget, Relaxed);
     }
+    // Recalculate remaining space even when restarting with a partially populated stage.
+    let needed = |group: &[engine::Plan], base: &Path| -> u64 {
+        group
+            .iter()
+            .map(|p| {
+                if indexed::RECOVER.load(Relaxed) && cache.join(&p.id).is_file() {
+                    p.files.keys().fold(p.bytes, |n, k| {
+                        n.saturating_sub(base.join(k).metadata().map_or(0, |m| m.len()))
+                    })
+                } else {
+                    p.bytes
+                }
+            })
+            .sum()
+    };
+    let mod_bytes = needed(&plans[1..], &ms)
+        + if ssd && !cache.join(TTW).is_file() {
+            bundle.join(TTW).metadata()?.len()
+        } else {
+            0
+        };
+    let game_bytes = if ready {
+        0
+    } else {
+        needed(&plans[..1], gd)
+            + ROOT
+                .lines()
+                .map(|k| source.join(k).metadata().map_or(0, |m| m.len()))
+                .sum::<u64>()
+    };
+    let shared = win::drive(&mo) == win::drive(&game);
+    ensure!(
+        win::free(&mo)? >= mod_bytes + if shared { game_bytes } else { 0 }
+            && win::free(&game)? >= game_bytes,
+        "Insufficient space for remaining installation data"
+    );
     if ssd {
         let tt = cache.join(TTW);
         let src = bundle.join(TTW);
@@ -801,7 +893,9 @@ fn execute(
             let t = extract_mode(&plan.file, dst, id, None, policy)?;
             ensure!(t == plan.files, "Unexpected output for {name}");
         }
-        fs::write(cp, serde_json::to_vec(&plan.files)?)?;
+        engine::EXTRACTED.fetch_add(plan.files.len() as u64, Relaxed);
+        // Resume always checks files against hashes from validated indexes.
+        fs::write(cp, id.as_bytes())?;
         report(format!(
             "{name} • {} files • {:.2}s",
             plan.files.len(),
@@ -818,61 +912,82 @@ fn execute(
         }
         Ok(())
     };
-    while pos < jobs.len() {
-        let n = if pos == 0 || pipeline::ram().1 < 6 {
-            1
-        } else {
-            schedule.n.min(jobs.len() - pos)
-        };
-        let batch = &plans[pos..pos + n];
-        let before = DONE.load(Relaxed);
-        let bytes = batch
-            .iter()
-            .try_fold(0u64, |a, p| p.file.metadata().map(|m| a + m.len()))?;
-        indexed::STEPS.store(batch.iter().map(|p| p.entries).sum(), Relaxed);
-        indexed::STEP.store(0, Relaxed);
-        let started = Instant::now();
-        let resumed = batch.iter().any(|p| cache.join(&p.id).exists());
-        peak = peak.max(n);
-        let run = || -> Result<()> {
-            if n == 1 {
-                extract_job(pos)
+    let early = deep
+        && split
+        && win::distinct(&bundle, &game)
+        && pipeline::ram().1 >= 6
+        && policy != Mode::Fixed(1);
+    thread::scope(|scope| -> Result<()> {
+        let mut check = None;
+        while pos < jobs.len() {
+            let free = pipeline::ram().1;
+            let n = if pos == 0 || free < 6 {
+                1
             } else {
-                rayon::ThreadPoolBuilder::new()
-                    .num_threads(n)
-                    .build()?
-                    .install(|| (pos..pos + n).into_par_iter().try_for_each(&extract_job))
+                schedule
+                    .n
+                    .min(jobs.len() - pos)
+                    .min(if free < 10 { 2 } else { 4 })
+            };
+            let batch = &plans[pos..pos + n];
+            let before = DONE.load(Relaxed);
+            let bytes = batch
+                .iter()
+                .try_fold(0u64, |a, p| p.file.metadata().map(|m| a + m.len()))?;
+            indexed::STEPS.store(batch.iter().map(|p| p.entries).sum(), Relaxed);
+            indexed::STEP.store(0, Relaxed);
+            let started = Instant::now();
+            let resumed = batch.iter().any(|p| cache.join(&p.id).exists());
+            peak = peak.max(n);
+            let run = || -> Result<()> {
+                if n == 1 {
+                    extract_job(pos)
+                } else {
+                    rayon::ThreadPoolBuilder::new()
+                        .num_threads(n)
+                        .build()?
+                        .install(|| (pos..pos + n).into_par_iter().try_for_each(&extract_job))
+                }
+            };
+            if overlap && pending < pos {
+                thread::scope(|s| -> Result<()> {
+                    let worker = s.spawn(|| verify_mods(pending, pos));
+                    let result = run();
+                    worker
+                        .join()
+                        .map_err(|_| anyhow::anyhow!("Verification worker stopped"))??;
+                    result
+                })?;
+                pending = pos;
+            } else {
+                run()?
             }
-        };
-        if overlap && pending < pos {
-            thread::scope(|s| -> Result<()> {
-                let worker = s.spawn(|| verify_mods(pending, pos));
-                let result = run();
-                worker
-                    .join()
-                    .map_err(|_| anyhow::anyhow!("Verification worker stopped"))??;
-                result
-            })?;
-            pending = pos;
-        } else {
-            run()?
+            DONE.store(before + bytes, Relaxed);
+            let speed = bytes as f64 / 1048576. / started.elapsed().as_secs_f64().max(0.01);
+            if !resumed && pos != 0 {
+                schedule.sample(speed)
+            }
+            report(format!(
+                "{n} active • {speed:.1} MiB/s • next limit {}",
+                schedule.n
+            ));
+            pos += n;
+            if early && pos == 1 {
+                report("Reading back TTW on independent game drive".into());
+                check = Some(scope.spawn(|| plans[0].verify(gd, &data, ready, &report)));
+            }
         }
-        DONE.store(before + bytes, Relaxed);
-        let speed = bytes as f64 / 1048576. / started.elapsed().as_secs_f64().max(0.01);
-        if !resumed && pos != 0 {
-            schedule.sample(speed)
+        if let Some(task) = check {
+            task.join()
+                .map_err(|_| anyhow::anyhow!("TTW verification stopped"))??;
         }
-        report(format!(
-            "{n} active • {speed:.1} MiB/s • next limit {}",
-            schedule.n
-        ));
-        pos += n;
-    }
+        Ok(())
+    })?;
     drop(_batch);
     if deep {
         report("Reading back remaining files • SHA-256".into());
         indexed::STEPS.store(
-            (plans[0].files.len()
+            (if early { 0 } else { plans[0].files.len() }
                 + plans[pending..]
                     .iter()
                     .map(|p| p.files.len())
@@ -881,7 +996,9 @@ fn execute(
         );
         indexed::STEP.store(0, Relaxed);
         let game_check = || plans[0].verify(gd, &data, ready, &report);
-        if split {
+        if early {
+            verify_mods(pending, plans.len())?;
+        } else if split {
             thread::scope(|s| -> Result<()> {
                 let worker = s.spawn(game_check);
                 let result = verify_mods(pending, plans.len());
@@ -896,9 +1013,8 @@ fn execute(
         }
         engine::CREDIT.store(budget, Relaxed);
     }
-    drop(plans);
     report("Checking deployment and configuring MO2".into());
-    let mut table: Table = serde_json::from_slice(&fs::read(cache.join(&jobs[0].1))?)?;
+    let mut table = std::mem::take(&mut plans[0].files);
     ensure!(table.len() == 575, "Unexpected Data count {}", table.len());
     for (k, v) in expected() {
         ensure!(
@@ -942,9 +1058,10 @@ fn execute(
             );
         }
     }
-    service::index(&ms, &cache)?;
+    service::index(&ms, plans.into_iter().skip(1))?;
     fs::remove_file(cache.join(&jobs[1].1))?;
     configure(&ms, &mo, &game, &mode, window)?;
+    service::validate_paths(&ms, &mo, &game)?;
     service::snapshot(&ms)?;
     fs::write(ms.join("WSG-deployment.txt"), game.to_str().unwrap())?;
     if STOP.load(Relaxed) {

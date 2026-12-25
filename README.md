@@ -1,6 +1,8 @@
 # TTW WSG
 
-Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.5.0**. The installer and archive repacker are written in Rust.
+Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.6.0**. The installer and archive repacker are written in Rust.
+
+[Changes and validation plan](docs/Development-260.md)
 
 ## Build
 

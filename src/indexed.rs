@@ -112,9 +112,9 @@ impl Stream<'_> {
 fn target(p: &Path, len: u64) -> Result<File> {
     if p.try_exists()? {
         win::check_path(p)?;
-        fs::remove_file(p)?
+        retry_io(|| fs::remove_file(p))?
     }
-    let f = File::create_new(p).with_context(|| p.display().to_string())?;
+    let f = retry_io(|| File::create_new(p)).with_context(|| p.display().to_string())?;
     if len >= 1 << 20 {
         f.set_len(len)?
     }
@@ -165,7 +165,20 @@ pub fn restore_inner(
     let wide = mode != Mode::Quiet
         && pipeline::ram().1 >= 5
         && thread::available_parallelism().is_ok_and(|n| n.get() > 3);
-    let width = if partial || !wide { 1 } else { 2 };
+    let free = pipeline::ram().1;
+    let width = if partial || !wide || mode == Mode::Fixed(1) {
+        1
+    } else if free >= 16
+        && system::disk(src) == win::Disk::Hdd
+        && idx
+            .frames
+            .iter()
+            .all(|f| f.raw <= 16 << 20 && f.size <= 20 << 20)
+    {
+        3
+    } else {
+        2
+    };
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(if fast && wide {
             mode.limit(true).min(4)
@@ -185,17 +198,29 @@ pub fn restore_inner(
     let mut table = Table::new();
     let mut queue = vec![];
     let mut queued = 0;
-    let mut last = PathBuf::new();
+    let mut parents = std::collections::HashSet::new();
     let mut last_tick = Instant::now();
     if !engine::BATCH.load(Relaxed) && !retry {
         STEPS.store(idx.groups.iter().map(|g| g.4.len() as u64).sum(), Relaxed);
         STEP.store(0, Relaxed);
     }
-    let limit = if wide { 16 << 20 } else { 2 << 20 };
+    let limit = if wide && free >= 10 {
+        16 << 20
+    } else if wide {
+        8 << 20
+    } else {
+        2 << 20
+    };
     let mut done = 0;
+    let mut checkpoint = Instant::now();
     for Group(pos, len, sha, dir, names) in &idx.groups {
         if STOP.load(Relaxed) {
             bail!("Paused")
+        }
+        if let Some(want) = filter {
+            if !names.iter().any(|(k, _)| want.contains_key(k)) {
+                continue;
+            }
         }
         let mut targets = vec![];
         for (key, t) in names {
@@ -209,15 +234,14 @@ pub fn restore_inner(
                 continue;
             }
             let parent = p.parent().unwrap();
-            if last != parent {
+            if !parents.contains(parent) {
                 fs::create_dir_all(parent)?;
-                last = parent.into()
+                parents.insert(parent.to_path_buf());
             }
             table.insert(key.clone(), sha.clone());
             if !partial
                 && RECOVER.load(Relaxed)
-                && p.is_file()
-                && p.metadata()?.len() == *len
+                && p.metadata().is_ok_and(|m| m.is_file() && m.len() == *len)
                 && digest(&p)? == *sha
             {
                 continue;
@@ -277,6 +301,12 @@ pub fn restore_inner(
                 stamp(&f, *t)?;
                 RESTORED.fetch_add(1, Relaxed);
             }
+        }
+        // Bound outstanding writes on slow destinations. Resume rehashes each file.
+        if !partial && !queue.is_empty() && checkpoint.elapsed() >= Duration::from_secs(2) {
+            flush(&mut queue, &pool)?;
+            queued = 0;
+            checkpoint = Instant::now();
         }
         done += 1;
     }

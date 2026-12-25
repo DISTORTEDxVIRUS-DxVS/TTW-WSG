@@ -52,6 +52,7 @@ pub struct Scheduler {
     cap: usize,
     auto: bool,
     unknown: bool,
+    cooldown: u8,
 }
 impl Scheduler {
     pub fn new(mode: Mode, disks: [win::Disk; 3]) -> Self {
@@ -60,6 +61,7 @@ impl Scheduler {
         Self {
             n: if mode == Mode::Auto { 1 } else { cap },
             prev: 0.,
+            cooldown: 0,
             cap,
             auto: mode == Mode::Auto,
             unknown: disks[0] == win::Disk::Unknown && solid(disks[1]),
@@ -74,12 +76,30 @@ impl Scheduler {
         }
         if self.prev > 0. && speed < self.prev * 0.82 && self.n > 1 {
             self.n -= 1;
-            self.cap = self.n;
+            self.cooldown = 2;
+        } else if self.cooldown > 0 {
+            self.cooldown -= 1;
         } else if self.prev == 0. || speed > self.prev * 1.06 {
             self.n = (self.n + 1).min(self.cap);
         }
         self.prev = speed;
     }
+}
+fn read_window(mode: Mode, disk: win::Disk, free: u64) -> (usize, usize) {
+    let depth = pipeline::depth(mode);
+    if free < 4 {
+        (1, 512 << 10)
+    } else if disk == win::Disk::Hdd && free >= 12 {
+        (depth.min(4), 4 << 20)
+    } else {
+        (depth, 2 << 20)
+    }
+}
+#[test]
+fn bounded_windows() {
+    assert_eq!(read_window(Mode::Maximum, win::Disk::Nvme, 2), (1, 524288));
+    let (n, b) = read_window(Mode::Auto, win::Disk::Hdd, 12);
+    assert!(n * b <= 16 << 20);
 }
 // Bounded, recycled blocks. A blocked producer is released if decoding fails.
 struct Ahead {
@@ -133,7 +153,7 @@ pub fn stream(
         return Ok(records);
     }
     thread::scope(|scope| {
-        let depth = crate::pipeline::depth(mode);
+        let (depth, block_size) = read_window(mode, system::disk(src), pipeline::ram().1);
         let (tx, rx) = sync_channel(depth);
         let (back, recycle) = channel::<Vec<u8>>();
         let producer = scope.spawn(move || -> Result<String> {
@@ -143,7 +163,7 @@ pub fn stream(
                     bail!("Paused")
                 }
                 let mut block = recycle.try_recv().unwrap_or_default();
-                block.resize(2097152, 0);
+                block.resize(block_size, 0);
                 let n = file.read(&mut block)?;
                 if n == 0 {
                     break;
@@ -253,6 +273,7 @@ mod tests {
             cap: 4,
             auto: true,
             unknown: false,
+            cooldown: 0,
         };
         s.sample(400.);
         assert_eq!(s.n, 2);
@@ -260,6 +281,11 @@ mod tests {
         assert_eq!(s.n, 3);
         s.sample(200.);
         assert_eq!(s.n, 2);
+        s.sample(300.);
+        s.sample(340.);
+        assert_eq!(s.n, 2);
+        s.sample(400.);
+        assert_eq!(s.n, 3);
     }
     #[test]
     fn stalled_eta() {

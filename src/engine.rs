@@ -2,6 +2,10 @@ use super::*;
 use rayon::ThreadPool;
 use std::collections::HashSet;
 
+pub static CHECKED: AtomicU64 = AtomicU64::new(0);
+pub static FIXED: AtomicU64 = AtomicU64::new(0);
+pub static EXTRACTED: AtomicU64 = AtomicU64::new(0);
+pub static FILES: AtomicU64 = AtomicU64::new(0);
 pub static CREDIT: AtomicU64 = AtomicU64::new(0);
 pub static BATCH: AtomicBool = AtomicBool::new(false);
 
@@ -53,6 +57,7 @@ impl Plan {
                     let ok = result.as_ref().is_ok_and(|(v, _)| v == h);
                     ensure!(!STOP.load(Relaxed), "Paused");
                     if progress {
+                        CHECKED.fetch_add(1, Relaxed);
                         CREDIT.fetch_add(result.map_or(0, |(_, len)| len / 4), Relaxed);
                         if !BATCH.load(Relaxed) {
                             indexed::STEP.fetch_add(1, Relaxed);
@@ -105,6 +110,7 @@ impl Plan {
             "Published game changed. Run Full Repair."
         );
         self.recover(base, &bad, report)?;
+        FIXED.fetch_add(bad.len() as u64, Relaxed);
         let elapsed = start.elapsed().as_secs_f64();
         report(format!(
             "SHA-256 {} • {} files • {} restored • {:.2}s • {:.1} MiB/s",

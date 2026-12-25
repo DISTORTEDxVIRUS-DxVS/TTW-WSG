@@ -1,4 +1,4 @@
-# TTW WSG 2.5.0
+# TTW WSG 2.6.0
 
 Extract the entire ZIP to a writable folder. Double-click Build.cmd to test and build TTW-WSG.exe next to Index. Ensure Cargo is on PATH. For a manual build use the following instructions. Use Windows x64, Rust stable MSVC, Visual Studio C++ build tools and Windows SDK with rc.exe. Open PowerShell in an x64 Developer Shell at the extracted project root. Cargo needs internet for missing dependencies on the first build. The installer runs offline.
 

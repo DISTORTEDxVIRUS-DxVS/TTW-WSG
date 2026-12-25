@@ -28,11 +28,14 @@ component Location inherits VerticalLayout{
  }
 }
 export component AppWindow inherits Window{ in property<image> background-art;
- title:"TTW WSG   /   Offline Setup   •   2.5.0";
+ title:"TTW WSG   /   Offline Setup   •   2.6.0";
  background:#1d211f;preferred-width:960px;preferred-height:824px;min-width:870px;min-height:660px;
  in property<string> resource-info;
 in property<string> file-info;
 in property<float> phase;
+in property<float> extracted;
+in property<float> checked-share;
+in property<bool> installing;
 in property<[float]> graph;
 out property<bool> deep:verifybox.checked;
 in-out property<string> source;
@@ -50,7 +53,7 @@ in-out property<string> source;
  callback browse(int);callback start(int);callback pause();callback refresh(bool);callback launch(bool);callback tools(int);pure callback space(string)->string;
  out property<bool> cache:cachebox.checked;
  HorizontalLayout{
- Rectangle{width:228px;clip:true;
+ Rectangle{min-width:160px;preferred-width:206px;max-width:300px;horizontal-stretch:1;clip:true;
  Image{source:root.background-art;image-fit:cover;}
  Rectangle{background:@linear-gradient(180deg,#171c19aa,#16191500 36%,#11171333 60%,#111713ff);}
  Text{x:20px;y:26px;text:"MOJAVE   /   2281";font-size:13px;font-weight:700;color:#ffe2a6;}
@@ -58,9 +61,9 @@ in-out property<string> source;
  Rectangle{vertical-stretch:1;}
  Text{text:"TTW";font-size:50px;font-weight:900;color:#ffcb79;}
  Text{text:"WSG";font-size:50px;font-weight:900;color:#ffcb79;}
- Text{text:"OFFLINE    /    2.5.0";font-size:13px;color:#ffdfa2;font-weight:700;}
+ Text{text:"OFFLINE    /    2.6.0";font-size:13px;color:#ffdfa2;font-weight:700;}
  }}
- VerticalLayout{padding:20px;spacing:7px;
+ VerticalLayout{padding:14px;spacing:5px;horizontal-stretch:4;
  HorizontalLayout{spacing:7px;
  Text{text:"Deployment";font-weight:750;font-size:26px;color:#ffdb9d;horizontal-stretch:1;}
  Action{label:"Hardware";min-width:94px;active:!root.busy;invoke=>{root.tools(0);}}
@@ -93,6 +96,12 @@ in-out property<string> source;
  Rectangle{width:192px;background:#121716;
  for v[i] in root.graph: Rectangle{x:i * 4px;y:parent.height - self.height;height:parent.height * v;width:3px;background:#ffca73;}
  }}
+ HorizontalLayout{height:16px;spacing:6px;
+ visible:root.installing;
+ Text{text:"Extract";font-size:12px;color:#ffe2a6;}
+ Rectangle{background:#101614;horizontal-stretch:1;Rectangle{height:parent.height;width:parent.width * root.extracted;background:#ce9048;}}
+ Text{text:"SHA-256";font-size:12px;color:#ffe2a6;}
+ Rectangle{background:#101614;horizontal-stretch:1;Rectangle{height:parent.height;width:parent.width * root.checked-share;background:#89b9a2;}}}
  Rectangle{height:4px;background:#101614;Rectangle{width:parent.width * root.phase;height:parent.height;background:#89b9a2;}}
  Text{text:root.file-info;color:#c6d9cb;font-size:12px;overflow:elide;}
  Text{text:root.status;wrap:word-wrap;color:#e6ddc7;font-size:14px;min-height:44px;vertical-stretch:1;overflow:elide;}
@@ -131,7 +140,7 @@ pub fn show() {
     let dir = if here.join(TTW).exists() {
         here
     } else {
-        here.parent().unwrap_or(&here).join("TTW WSG v2.5.0")
+        here.parent().unwrap_or(&here).join("TTW WSG v2.6.0")
     };
     ui.set_bundle(dir.display().to_string().into());
     ui.set_modes(modes(false));
@@ -242,6 +251,9 @@ u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexe
             "Checking folders and archives…".into()
         });
         let start = Instant::now();
+        let full=fix==0 && u.get_deep();
+        u.set_installing(full);u.set_extracted(0.);u.set_checked_share(0.);
+        let historical=if fix==0 {system::median(&system::history_key(&paths,workers,ssd))}else{None};
         let tick = weak.clone();
         let mut rate = perf::Rate::default();let mut mon=stats::Monitor::default();
         timer.start(
@@ -257,11 +269,22 @@ u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexe
                 let total = TOTAL.load(Relaxed).max(1);
                 let f = (done as f64 / total as f64).min(1.);
                 u.set_progress((0.995 * f) as f32);
-                let eta = rate.eta(start.elapsed().as_secs_f64(), done, total);
+                let mut eta = rate.eta(start.elapsed().as_secs_f64(), done, total);
+                if let Some(prior)=historical.filter(|v|*v>t && f<0.75 && !indexed::RECOVER.load(Relaxed) && !eta.is_empty()){
+                    let left=prior-t;eta=format!("   /   ~{}:{:02} left (history)",left/60,left%60);
+                }
                 let phase=indexed::STEP.load(Relaxed);let steps=indexed::STEPS.load(Relaxed).max(1);
                 u.set_phase((phase as f32/steps as f32).min(1.));
                 let file=indexed::FILE.lock().unwrap().clone();
-                u.set_file_info(format!("Stage {phase}/{steps}   •   {file}").into());
+                let files=engine::FILES.load(Relaxed);
+                let label=if full && files>0 {
+                    let extracted=engine::EXTRACTED.load(Relaxed);
+                    let checked=engine::CHECKED.load(Relaxed);
+                    u.set_extracted((extracted as f32/files as f32).min(1.));
+                    u.set_checked_share((checked as f32/files as f32).min(1.));
+                    format!("{} left to extract • {} left to verify",files.saturating_sub(extracted),files.saturating_sub(checked))
+                } else {format!("Stage {phase}/{steps}")};
+                u.set_file_info(format!("{label}   •   {file}").into());
                 if let Some(s)=mon.poll(start.elapsed().as_secs_f64(),rate.speed){
                 u.set_resource_info(s.into());let max=mon.history.iter().copied().fold(1f32,f32::max);
                 u.set_graph(ModelRc::new(VecModel::from(mon.history.iter().map(|x|x/max).collect::<Vec<f32>>())))}
@@ -286,11 +309,12 @@ u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexe
                 u.set_busy(false);
                 match result {
                     Ok(msg) => {
-                        u.set_progress(1.);u.set_phase(1.);u.set_file_info(format!("{} files written   •   Run report in TTW WSG / Logs",indexed::RESTORED.load(Relaxed)).into());
+                        u.set_extracted(1.);u.set_checked_share(1.);u.set_progress(1.);u.set_phase(1.);u.set_file_info(format!("{} files written   •   Run report in TTW WSG / Logs",indexed::RESTORED.load(Relaxed)).into());
                         u.set_time(
                             format!("100%   /   Complete in {} s", start.elapsed().as_secs())
                                 .into(),
                         );
+                        let msg=if full {format!("{msg} • {} checked • {} restored",engine::CHECKED.load(Relaxed),engine::FIXED.load(Relaxed))}else{msg};
                         u.set_status(msg.into())
                     }
                     Err(e) => {
@@ -348,7 +372,8 @@ fn progress_grows_from_left() {
     drop(rgb);
     ui.set_busy(true);
     ui.show().unwrap();
-    for (w, h) in [(960, 722), (870, 660), (1200, 800)] {
+    for (w, h) in [(960, 722), (870, 660), (1200, 800), (1720, 696)] {
+        ui.set_installing(true);
         window.set_size(slint::PhysicalSize::new(w, h));
         slint::platform::update_timers_and_animations();
         let mut full = (0, 0);

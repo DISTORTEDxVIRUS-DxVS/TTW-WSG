@@ -1,4 +1,4 @@
-TTW WSG 2.5.0   |   Offline setup   |   Windows x64
+TTW WSG 2.6.0   |   Offline setup   |   Windows x64
 
 Keep this private backup with your own licensed games and DLC.
 Run TTW-WSG.exe as your normal Windows user. No Rust installation needed.
@@ -37,8 +37,10 @@ and MO2 require the same space as before.
 
 After successful installation Setup removes its extraction checkpoints.
 Pause keeps completed checkpoints. Finish older paused jobs using the
-same version that started them. The ETA uses recent throughput and can
-change as archives or repair phases change.
+same version that started them. The ETA uses recent throughput and, when available, the median of
+up to five successful fresh runs with matching drive letters and options.
+Setup writes local JSON summaries alongside its logs in
+%LOCALAPPDATA%\TTW WSG\Logs. Review them before sharing.
 
 Setup options
 Steam detection skips visibly modded installations. Check the chosen
@@ -65,11 +67,11 @@ Repair Mods hashes 201,689 installed mod files and extracts replacements
 for missing or changed files from affected parts. Extra files remain.
 Reset Config restores the installation snapshot of ModOrganizer.ini,
 three plugin JSON files and the profile's fallout.ini, falloutprefs.ini
-and settings.ini. These two actions require a 2.5.0 installation.
+and settings.ini. These two actions require a 2.6.0 installation.
 Both can undo intentional changes. Replaced originals are backed up.
 
 Full Repair checks the 575 TTW Data files and 15 runtime files against
-the install manifest. Use the matching 2.5.0 folders and original clean
+the install manifest. Use the matching 2.6.0 folders and original clean
 game. Damaged Data requires TTW.wsg and its index.
 Only affected files are replaced. Original damaged files are retained
 in a sibling repair folder. Allow up to 25 GiB for recovery.

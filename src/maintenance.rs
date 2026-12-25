@@ -116,42 +116,55 @@ pub fn audit(
     let settings: Table =
         serde_json::from_slice(&fs::read(mo.join(".wsg-maintenance/config-hashes.json"))?)?;
     let runtime: Table = serde_json::from_slice(&fs::read(game.join("WSG-files.json"))?)?;
-    let mut count = 0;
     init_steps();
     let mods = engine::pool(system::disk(mo), Mode::Auto)?;
     let data = engine::pool(system::disk(game), Mode::Auto)?;
-    for (n, h) in packages() {
-        report(format!("Reading installed files • {n}"));
-        let mut files = Table::new();
-        for catalog::Group(_, _, sha, dir, paths) in indexed::load(&bundle.join(&n), &h)?.groups {
-            if !dir {
-                for (k, _) in paths {
-                    files.insert(k.clone(), settings.get(&k).unwrap_or(&sha).clone());
+    let audit_group = |is_game: bool| -> Result<usize> {
+        let mut count = 0;
+        for (n, h) in packages()
+            .into_iter()
+            .filter(|(n, _)| (n == TTW) == is_game)
+        {
+            report(format!("Reading installed files • {n}"));
+            let mut files = Table::new();
+            for catalog::Group(_, _, sha, dir, paths) in indexed::load(&bundle.join(&n), &h)?.groups
+            {
+                if !dir {
+                    for (k, _) in paths {
+                        files.insert(k.clone(), settings.get(&k).unwrap_or(&sha).clone());
+                    }
                 }
             }
-        }
-        if n == TTW {
-            for k in ROOT.lines() {
-                files.insert(
-                    k.into(),
-                    runtime
-                        .get(k)
-                        .context("Missing game manifest entry")?
-                        .clone(),
-                );
+            if n == TTW {
+                for k in ROOT.lines() {
+                    files.insert(
+                        k.into(),
+                        runtime
+                            .get(k)
+                            .context("Missing game manifest entry")?
+                            .clone(),
+                    );
+                }
+            } else if n == "part00.wsg" {
+                files.extend(settings.clone());
+                files.insert("portable.txt".into(), catalog::hash(&[]));
             }
-        } else if n == "part00.wsg" {
-            files.extend(settings.clone());
-            files.insert("portable.txt".into(), catalog::hash(&[]));
+            indexed::verify(
+                if n == TTW { game } else { mo },
+                &files,
+                if n == TTW { &data } else { &mods },
+            )?;
+            count += files.len();
+            DONE.fetch_max(indexed::STEP.load(Relaxed), Relaxed);
         }
-        indexed::verify(
-            if n == TTW { game } else { mo },
-            &files,
-            if n == TTW { &data } else { &mods },
-        )?;
-        count += files.len();
-        DONE.store(indexed::STEP.load(Relaxed), Relaxed);
-    }
+        Ok(count)
+    };
+    let count = if win::distinct(mo, game) && pipeline::ram().1 >= 6 {
+        let (a, b) = rayon::join(|| audit_group(true), || audit_group(false));
+        a? + b?
+    } else {
+        audit_group(true)? + audit_group(false)?
+    };
     Ok(format!("Verified {count} installed file checks • SHA-256"))
 }
 fn init_steps() {
@@ -175,7 +188,7 @@ fn snapshot(p: &Path, base: &Path, t: &mut Table) -> Result<()> {
     Ok(())
 }
 pub fn retain(mo: &Path, latest: &Path) -> Result<()> {
-    let marker = format!("TTW WSG 2.5.0\n{}", mo.display());
+    let marker = format!("TTW WSG 2.6.0\n{}", mo.display());
     fs::write(latest.join(".wsg-managed"), &marker)?;
     let prefix = format!("{}.backup-", mo.file_name().unwrap().to_string_lossy());
     let mut dirs = vec![];

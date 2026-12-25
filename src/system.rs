@@ -71,7 +71,7 @@ pub fn shortcut(mo: &Path) -> Result<()> {
             && mo.join("ModOrganizer.exe").is_file(),
         "Choose an installed MO2"
     );
-    let script = r#"$ErrorActionPreference='Stop';$path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'TTW WSG 2.5.0.lnk';if(Test-Path -LiteralPath $path){throw 'Shortcut already exists'};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($path);$s.TargetPath=Join-Path $env:WSG_FOLDER 'ModOrganizer.exe';$s.WorkingDirectory=$env:WSG_FOLDER;$s.Save()"#;
+    let script = r#"$ErrorActionPreference='Stop';$path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'TTW WSG 2.6.0.lnk';if(Test-Path -LiteralPath $path){throw 'Shortcut already exists'};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($path);$s.TargetPath=Join-Path $env:WSG_FOLDER 'ModOrganizer.exe';$s.WorkingDirectory=$env:WSG_FOLDER;$s.Save()"#;
     let out = ps(script).env("WSG_FOLDER", mo).output()?;
     ensure!(
         out.status.success(),
@@ -106,6 +106,42 @@ pub fn hardware(paths: [String; 3]) -> String {
         }
     }
     info
+}
+fn log_dir() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join(r"TTW WSG\Logs")
+}
+pub fn history_key(paths: &[String; 4], mode: Mode, cache: bool) -> String {
+    let layout = paths
+        .each_ref()
+        .map(|p| p.chars().next().unwrap_or('?').to_ascii_uppercase());
+    format!(
+        "{layout:?}-{mode:?}-{cache}-{}",
+        indexed::DEEP.load(Relaxed)
+    )
+}
+pub fn median(key: &str) -> Option<u64> {
+    let path = log_dir().join("times-260.tsv");
+    if fs::metadata(&path).ok()?.len() > 1024 * 1024 {
+        return None;
+    }
+    let mut v: Vec<u64> = fs::read_to_string(path)
+        .ok()?
+        .lines()
+        .rev()
+        .filter_map(|l| {
+            let (k, t) = l.split_once('\t')?;
+            if k != key {
+                return None;
+            }
+            t.parse().ok()
+        })
+        .take(5)
+        .collect();
+    v.sort_unstable();
+    v.get(v.len() / 2).copied()
 }
 pub fn run(
     paths: [String; 4],
@@ -149,15 +185,58 @@ pub fn run(
         "Verify files",
     ][action as usize];
     write(&format!(
-        "2.5.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
+        "2.6.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
     ));
-    indexed::RESTORED.store(0, Relaxed);
+    for counter in [
+        &engine::EXTRACTED,
+        &engine::CHECKED,
+        &engine::FIXED,
+        &engine::FILES,
+        &engine::CREDIT,
+        &indexed::RESTORED,
+    ] {
+        counter.store(0, Relaxed);
+    }
     indexed::STEP.store(0, Relaxed);
     indexed::STEPS.store(1, Relaxed);
-    let result = execute(paths, ssd, action, mode, window, policy, |s| {
+    let key = history_key(&paths, policy, ssd);
+    let layout = paths.clone();
+    let result = execute(paths, ssd, action, mode.clone(), window, policy, |s| {
         write(&s);
         report(s)
     });
+    if result.is_ok() && action == 0 {
+        write(&format!(
+            "Extraction complete • SHA-256 readback {} files • {} automatic restorations",
+            engine::CHECKED.load(Relaxed),
+            engine::FIXED.load(Relaxed)
+        ));
+        if !indexed::RECOVER.load(Relaxed) {
+            if let Ok(mut t) = OpenOptions::new()
+                .append(true)
+                .create(true)
+                .open(dir.join("times-260.tsv"))
+            {
+                let _ = writeln!(t, "{key}\t{}", start.elapsed().as_secs());
+            }
+        }
+    }
+    if matches!(action, 0 | 5 | 7) {
+        let portable = log.with_extension("json");
+        let entry = json!({"version":env!("CARGO_PKG_VERSION"),"operation":name,"passed":result.is_ok(),
+        "seconds":start.elapsed().as_secs_f64(),"policy":format!("{policy:?}"),
+        "requested_cache":ssd,"requested_resolution":mode,"windowed":window,
+        "full_readback":action==0 && indexed::DEEP.load(Relaxed),
+        "archive_files":engine::FILES.load(Relaxed),"readback_files":engine::CHECKED.load(Relaxed),
+        "restored":engine::FIXED.load(Relaxed),"written":indexed::RESTORED.load(Relaxed),
+        "separate_destinations_confirmed":win::distinct(Path::new(&layout[1]),Path::new(&layout[2])),
+        "result":result.as_ref().map(|s|s.as_str()).unwrap_or("Failed; see local log")});
+        if let Err(e) =
+            File::create_new(&portable).and_then(|mut f| f.write_all(entry.to_string().as_bytes()))
+        {
+            write(&format!("Report unavailable: {e}"))
+        }
+    }
     match &result {
         Ok(s) => write(&format!(
             "{s} • {} files written • {:.2} s",

@@ -12,15 +12,13 @@ fn configs() -> Vec<String> {
     }
     v
 }
-pub fn index(mo: &Path, cache: &Path) -> Result<()> {
+pub fn index(mo: &Path, plans: impl Iterator<Item = engine::Plan>) -> Result<()> {
     let root = mo.join(STORE);
     fs::create_dir_all(&root)?;
     let mut count = 0;
-    for (name, h) in packages() {
-        if name == TTW {
-            continue;
-        }
-        let mut t: Table = serde_json::from_slice(&fs::read(cache.join(&h))?)?;
+    for plan in plans {
+        let h = plan.id;
+        let mut t = plan.files;
         t.retain(|k, _| k.starts_with("mods\\"));
         count += t.len();
         fs::write(root.join(h), serde_json::to_vec(&t)?)?;
@@ -248,6 +246,54 @@ pub fn restore(
         backup.display()
     ))
 }
+pub fn validate_paths(stage: &Path, mo: &Path, game: &Path) -> Result<()> {
+    let read = |name: &str| -> Result<Value> {
+        Ok(serde_json::from_slice(&fs::read(
+            stage.join(r"plugins\data").join(name),
+        )?)?)
+    };
+    let v = read("config.json")?;
+    let check = |x: &Value| -> Result<()> {
+        for (key, path) in [
+            ("gamePath", game.to_owned()),
+            ("mo2Path", mo.to_owned()),
+            ("modsPath", mo.join("mods")),
+            ("downloadsPath", mo.join("downloads")),
+            ("profilePath", mo.join("profiles")),
+        ] {
+            ensure!(x[key] == json!(path), "Plugin path mismatch: {key}");
+        }
+        Ok(())
+    };
+    check(&v)?;
+    for entry in v["savedModlists"].as_array().context("savedModlists")? {
+        check(entry)?;
+    }
+    let mods = read(r"profiles\MO2__Default\mods.json")?;
+    for entry in mods.as_array().context("mods")? {
+        for key in ["modPath", "metaPath"] {
+            let path = Path::new(entry[key].as_str().context("Missing mod path")?);
+            ensure!(
+                path.starts_with(mo.join("mods"))
+                    && !path
+                        .components()
+                        .any(|c| matches!(c, std::path::Component::ParentDir)),
+                "Invalid {key}"
+            );
+        }
+    }
+    let map = read("mo2_improved_fomod.json")?;
+    for key in map.as_object().context("FOMOD")?.keys() {
+        ensure!(
+            Path::new(key).parent()
+                == Some(Path::new(
+                    &mo.join("downloads").to_string_lossy().to_lowercase()
+                )),
+            "FOMOD path mismatch"
+        );
+    }
+    Ok(())
+}
 pub fn health(mo: &Path, game: &Path, bundle: &Path) -> Result<String> {
     win::preferences()?;
     for (k, _) in packages() {
@@ -288,6 +334,7 @@ pub fn health(mo: &Path, game: &Path, bundle: &Path) -> Result<String> {
         v["gamePath"] == json!(game) && v["mo2Path"] == json!(mo),
         "Plugin paths differ"
     );
+    validate_paths(mo, mo, game)?;
     let profile = mo.join(PROFILE);
     let settings = fs::read_to_string(profile.join("settings.ini"))?.to_ascii_lowercase();
     ensure!(
@@ -317,6 +364,27 @@ pub fn health(mo: &Path, game: &Path, bundle: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn relocated_settings() -> Result<()> {
+        let stage = std::env::temp_dir().join(format!("relocation-{}", std::process::id()));
+        let mo = Path::new(r"Q:\Example\Portable");
+        let game = Path::new(r"E:\Example\New Vegas");
+        let data = stage.join(r"plugins\data");
+        fs::create_dir_all(data.join(r"profiles\MO2__Default"))?;
+        let v = json!({"gamePath":game,"mo2Path":mo,"downloadsPath":mo.join("downloads"),"modsPath":mo.join("mods"),"profilePath":mo.join("profiles"),"savedModlists":[]});
+        fs::write(data.join("config.json"), v.to_string())?;
+        fs::write(data.join("mo2_improved_fomod.json"), "{}")?;
+        let p = data.join(r"profiles\MO2__Default\mods.json");
+        fs::write(&p, "[]")?;
+        validate_paths(&stage, mo, game)?;
+        fs::write(
+            &p,
+            json!([{"modPath":mo.join(r"mods\..\outside"),"metaPath":mo.join("mods")}]).to_string(),
+        )?;
+        assert!(validate_paths(&stage, mo, game).is_err());
+        fs::remove_dir_all(stage)?;
+        Ok(())
+    }
     #[test]
     fn backup_and_restore() -> Result<()> {
         let p = std::env::temp_dir().join(format!(

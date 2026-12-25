@@ -112,6 +112,20 @@ pub fn modes(window: bool) -> Vec<String> {
                 list.push((w, h))
             }
         }
+        if window && area.right > area.left && area.bottom > area.top {
+            for percent in [90u32, 80, 70] {
+                let w = (current.0 * percent / 100) & !1;
+                let h = (current.1 * percent / 100) & !1;
+                if w >= 800
+                    && h >= 600
+                    && w + 18 <= (area.right - area.left) as u32
+                    && h + 48 <= (area.bottom - area.top) as u32
+                    && !list.contains(&(w, h))
+                {
+                    list.push((w, h));
+                }
+            }
+        }
         list.sort_by_key(|&(w, h)| std::cmp::Reverse(w * h));
         list.iter().map(|(w, h)| format!("{w}x{h}")).collect()
     }
@@ -251,28 +265,33 @@ pub fn dos_timestamp(date: u16, time: u16) -> Option<u64> {
 
 pub fn distinct(a: &Path, b: &Path) -> bool {
     fn number(p: &Path) -> Option<u32> {
-        use windows_sys::Win32::System::Ioctl::IOCTL_STORAGE_GET_DEVICE_NUMBER;
+        use windows_sys::Win32::System::Ioctl::VOLUME_DISK_EXTENTS;
+        const IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS: u32 = 0x00560000;
         let volume = format!(r"\\.\{}", drive(p).trim_end_matches('\\'));
         let f = OpenOptions::new()
             .access_mode(0)
             .share_mode(7)
             .open(volume)
             .ok()?;
-        let mut id = [0u32; 3];
+        let mut id: VOLUME_DISK_EXTENTS = unsafe { mem::zeroed() };
         let mut bytes = 0;
         let ok = unsafe {
             DeviceIoControl(
                 f.as_raw_handle(),
-                IOCTL_STORAGE_GET_DEVICE_NUMBER,
+                IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
                 ptr::null(),
                 0,
-                id.as_mut_ptr().cast(),
-                12,
+                (&mut id as *mut VOLUME_DISK_EXTENTS).cast(),
+                mem::size_of_val(&id) as u32,
                 &mut bytes,
                 ptr::null_mut(),
             )
         };
-        (ok != 0 && bytes >= 8 && id[1] != u32::MAX).then_some(id[1])
+        (ok != 0
+            && bytes as usize >= mem::size_of_val(&id)
+            && id.NumberOfDiskExtents == 1
+            && id.Extents[0].DiskNumber != u32::MAX)
+            .then_some(id.Extents[0].DiskNumber)
     }
-    matches!((number(a),number(b)),(Some(x),Some(y)) if x!=y)
+    drive(a) != drive(b) && matches!((number(a),number(b)),(Some(x),Some(y)) if x!=y)
 }
