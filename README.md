@@ -4,6 +4,12 @@ Windows x64 offline installer for a personal Tale of Two Wastelands setup. This 
 
 [Changes and validation plan](docs/Development-260.md)
 
+## Windows x64 download
+
+[Download TTW WSG v2.6.0](Precompiled/TTW-WSG-2.6.0-win64.zip) · [SHA-256 checksum](Precompiled/SHA256.txt)
+
+Extract the complete ZIP and keep the Index folder beside TTW-WSG.exe. Select the existing private archive folder under Offline Archives. The ZIP contains no game files or mod payloads. See [release notes](Precompiled/CHANGELOG.md).
+
 ## Build
 
 1. Install the stable Rust MSVC toolchain, Visual Studio Desktop development with C++ and the Windows SDK.
