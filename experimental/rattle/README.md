@@ -20,11 +20,16 @@ The shared src/frames.rt module checks bounds and expands kind 2 copy records. T
 
 src/main.rt exercises the shared module in the Rust dialect. The separate smoke.sh script compiles the same example with rustc in a temporary directory. It removes the dialect directive and uses the Rust module extension. This checks behavior only.
 
-The unproved stage 0 native smoke passed. Formal proofs remain pending. Follow the [upstream bootstrap guide](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) on x86-64 Linux. With RATTLE_DIR pointing at the bootstrapped rattle subdirectory containing MODULE.bazel and user.bazelrc, the intended command is
+Use the [upstream bootstrap guide](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/README.md) on x86-64 Linux. The tested upstream revision is 3237c1496bb7566637d2bacf51c67d8c984d4e56. After bootstrap, point RATTLE_DIR at the subdirectory containing build/rattle and library. From this experiment directory run
 
 ~~~sh
-bazel --bazelrc="$RATTLE_DIR/user.bazelrc" run --override_module=rattle="$RATTLE_DIR" //:wsg_frames
+export RATTLE_DIR=/opt/wsg-rattle/rattle
+bash native.sh
 ~~~
+
+This invokes the self-hosted compiler directly, builds the standard library from source and runs the native smoke executable. It needs no Bazel configuration. The Bazel target is experimental and untested. Both the reference build and native.sh use --unproved. No formal proof has been checked.
+
+The compiler bootstrap completed in Ubuntu 24.04 under WSL 2 with six logical CPUs assigned via taskset. Stages 4 and 5 matched byte for byte. The resulting compiler SHA-256 was f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0. Two native builds produced identical smoke binaries. Changing an expected two-byte segment to three bytes in a temporary copy triggered the intended assertion.
 
 ## Initial results
 
