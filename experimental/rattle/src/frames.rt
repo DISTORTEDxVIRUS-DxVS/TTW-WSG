@@ -1,0 +1,55 @@
+// Shared Rattle Rust-dialect module. No OS calls or filesystem writes.
+pub fn fits(start: u64, len: u64, limit: u64) -> bool {
+    start <= limit && len <= limit - start
+}
+
+pub fn frame_ok(
+    cursor: u64,
+    offset: u64,
+    size: u64,
+    limit: u64,
+    decoded: u64,
+    start: u64,
+    raw: u64,
+    kind: u8,
+) -> bool {
+    cursor == offset
+        && decoded == start
+        && kind <= 2
+        && size > 0
+        && size <= 67108864
+        && raw > 0
+        && raw <= 67108864
+        && fits(offset, size, limit)
+        && fits(start, raw, u64::MAX)
+}
+
+fn word(data: &[u8], i: usize) -> usize {
+    (data[i] as usize)
+        | ((data[i + 1] as usize) << 8)
+        | ((data[i + 2] as usize) << 16)
+        | ((data[i + 3] as usize) << 24)
+}
+
+// Kind 2 contains a stream of little-endian (offset, length) pairs
+// pointing into the same decompressed buffer. Never follow nested references.
+pub fn expand(data: &[u8], raw: usize) -> Option<Vec<u8>> {
+    if raw == 0 || raw > 67108864 {
+        return None;
+    }
+    let mut out = Vec::new();
+    let mut i = 0;
+    while out.len() < raw {
+        if !fits(i as u64, 8, data.len() as u64) {
+            return None;
+        }
+        let p = word(data, i);
+        let n = word(data, i + 4);
+        if n == 0 || n > raw - out.len() || !fits(p as u64, n as u64, data.len() as u64) {
+            return None;
+        }
+        out.extend_from_slice(&data[p..p + n]);
+        i += 8;
+    }
+    Some(out)
+}

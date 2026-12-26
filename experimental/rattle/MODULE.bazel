@@ -1,0 +1,2 @@
+module(name = "wsg_frames")
+bazel_dep(name = "rattle")
