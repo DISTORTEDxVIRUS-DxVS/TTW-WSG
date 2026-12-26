@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
 #[path = "src/frames.rt"]
 mod frames;
+mod plan;
 mod restore;
 
 #[derive(Deserialize)]
@@ -30,6 +31,7 @@ fn probe(
     file: &Path,
     maps: &str,
     full: bool,
+    plans: bool,
     dest: Option<&Path>,
 ) -> Result<(usize, u64, usize)> {
     let mut input = fs::File::open(file)?;
@@ -71,6 +73,10 @@ fn probe(
             *dir || frames::fits(*start, *n, decoded),
             "group beyond stream"
         );
+    }
+    if plans {
+        plan::save(dest.unwrap(), name, len, parts[5], &idx)?;
+        return Ok((idx.frames.len(), len, 0));
     }
     let mut restore = restore::Restore::default();
     let mut archive = Sha256::new();
@@ -115,9 +121,9 @@ fn main() -> Result<()> {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
     ensure!(
         args.len() == 3
-            || (args.len() == 5 && args[3] == "--extract")
+            || (args.len() == 5 && (args[3] == "--extract" || args[3] == "--plans"))
             || (args.len() == 4 && args[3] == "--full"),
-        "expected SOURCE_ROOT BASE_DIR SALVO_DIR [--full | --extract NEW_DIR]"
+        "expected SOURCE_ROOT BASE_DIR SALVO_DIR [--full | --extract NEW_DIR | --plans NEW_DIR]"
     );
     let root = Path::new(&args[0]);
     let maps = format!(
@@ -129,6 +135,7 @@ fn main() -> Result<()> {
     if let Some(dir) = dest {
         fs::create_dir(dir)?;
     }
+    let plans = args.len() == 5 && args[3] == "--plans";
     let mut totals = (0, 0, 0);
     for i in 0..19 {
         let name = match i {
@@ -138,11 +145,21 @@ fn main() -> Result<()> {
         };
         let path = Path::new(&args[if i == 18 { 2 } else { 1 }]).join(&name);
         let dir = dest.map(|d| d.join(&name));
-        let (frames, len, files) =
-            probe(root, &path, &maps, args.len() >= 4, dir.as_deref()).context(name)?;
+        let (frames, len, files) = probe(
+            root,
+            &path,
+            &maps,
+            args.len() >= 4,
+            plans,
+            if plans { dest } else { dir.as_deref() },
+        )
+        .context(name)?;
         totals.2 += files;
         totals.0 += frames;
         totals.1 += len;
+    }
+    if plans {
+        return Ok(());
     }
     println!(
         "19 archives, {} files, {} frames, {} bytes, full={}",

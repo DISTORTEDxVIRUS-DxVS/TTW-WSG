@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn child(root: &Path, key: &str) -> Result<PathBuf> {
+pub(crate) fn child(root: &Path, key: &str) -> Result<PathBuf> {
     let mut p = root.to_owned();
     for part in key.split('\\') {
         let upper = part

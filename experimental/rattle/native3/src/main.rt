@@ -1,0 +1,317 @@
+#![dialect(Rust)]
+mod frames;
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::process::ExitCode;
+
+// libcrypto and libzstd use opaque native contexts. Each worker owns its contexts.
+unsafe extern "C" {
+    fn EVP_MD_CTX_new() -> *mut u8;
+    fn EVP_MD_CTX_free(ctx: *mut u8);
+    fn EVP_sha256() -> *const u8;
+    fn EVP_DigestInit_ex(ctx: *mut u8, algo: *const u8, engine: *mut u8) -> i32;
+    fn EVP_DigestUpdate(ctx: *mut u8, data: *const u8, n: usize) -> i32;
+    fn EVP_DigestFinal_ex(ctx: *mut u8, out: *mut u8, n: *mut u32) -> i32;
+    fn ZSTD_createDCtx() -> *mut u8;
+    fn ZSTD_freeDCtx(ctx: *mut u8) -> usize;
+    fn ZSTD_decompress_usingDict(
+        ctx: *mut u8,
+        dst: *mut u8,
+        cap: usize,
+        src: *const u8,
+        n: usize,
+        dict: *const u8,
+        d: usize,
+    ) -> usize;
+}
+
+struct Sha(*mut u8);
+impl Sha {
+    fn new() -> Self {
+        let s = Sha(unsafe { EVP_MD_CTX_new() });
+        assert!(!s.0.is_null());
+        s.reset();
+        s
+    }
+    fn reset(&self) {
+        assert!(unsafe { EVP_DigestInit_ex(self.0, EVP_sha256(), std::ptr::null_mut()) } == 1);
+    }
+    fn add(&self, b: &[u8]) {
+        assert!(unsafe { EVP_DigestUpdate(self.0, b.as_ptr(), b.len()) } == 1);
+    }
+    fn check(&self, expected: &[u8]) {
+        let mut result = [0u8; 32];
+        let mut n = 0u32;
+        assert!(unsafe { EVP_DigestFinal_ex(self.0, result.as_mut_ptr(), &mut n) } == 1);
+        assert!(n == 32 && &result[..] == expected, "SHA-256 mismatch");
+        self.reset();
+    }
+}
+impl Drop for Sha {
+    fn drop(&mut self) {
+        unsafe {
+            EVP_MD_CTX_free(self.0);
+        }
+    }
+}
+struct Decoder(*mut u8);
+impl Drop for Decoder {
+    fn drop(&mut self) {
+        unsafe {
+            ZSTD_freeDCtx(self.0);
+        }
+    }
+}
+struct Plan {
+    bytes: Vec<u8>,
+    pos: usize,
+}
+impl Plan {
+    fn take(&mut self, n: usize) -> &[u8] {
+        let i = self.pos;
+        assert!(i <= self.bytes.len() && n <= self.bytes.len() - i);
+        self.pos += n;
+        &self.bytes[i..self.pos]
+    }
+    fn num(&mut self) -> usize {
+        let b = self.take(8);
+        let mut v = 0usize;
+        for i in 0..8 {
+            v |= (b[i] as usize) << (8 * i);
+        }
+        v
+    }
+    fn block(&mut self) -> Vec<u8> {
+        let n = self.num();
+        self.take(n).to_vec()
+    }
+}
+struct Stream {
+    packed: File,
+    decoder: Decoder,
+    dict: Vec<u8>,
+    frame: Vec<u8>,
+    start: usize,
+    offset: usize,
+    total: usize,
+    remaining: usize,
+    index: usize,
+    archive: Sha,
+    compressed: Sha,
+}
+impl Stream {
+    fn next(&mut self, p: &mut Plan) {
+        assert!(self.remaining > 0);
+        let save = p.pos;
+        p.pos = self.index;
+        let off = p.num();
+        let size = p.num();
+        let start = p.num();
+        let raw = p.num();
+        let kind = p.num();
+        assert!(
+            kind <= 2
+                && frames::frame_ok(
+                    self.offset as u64,
+                    off as u64,
+                    size as u64,
+                    self.total as u64,
+                    (self.start + self.frame.len()) as u64,
+                    start as u64,
+                    raw as u64,
+                    kind as u8
+                )
+        );
+        let mut b = vec![0u8; size];
+        self.packed.read_exact(&mut b).unwrap();
+        self.compressed.add(&b);
+        self.compressed.check(p.take(32));
+        self.archive.add(&b);
+        self.index = p.pos;
+        p.pos = save;
+        let mut out = vec![0u8; raw + if kind == 2 { 1048576 } else { 0 }];
+        let dict_len = if kind == 0 { 0 } else { self.dict.len() };
+        let n = unsafe {
+            ZSTD_decompress_usingDict(
+                self.decoder.0,
+                out.as_mut_ptr(),
+                out.len(),
+                b.as_ptr(),
+                size,
+                self.dict.as_ptr(),
+                dict_len,
+            )
+        };
+        assert!(n <= out.len(), "Zstandard decode failed");
+        self.frame = if kind == 2 {
+            frames::expand(&out[..n], raw).unwrap()
+        } else {
+            assert!(n == raw);
+            out
+        };
+        self.start = start;
+        self.offset += size;
+        self.remaining -= 1;
+    }
+    fn write(&mut self, p: &mut Plan, start: usize, len: usize, file: &mut File, digest: &Sha) {
+        let mut done = 0usize;
+        while done < len {
+            let (at, n) = frames::segment(
+                self.start as u64,
+                self.frame.len() as u64,
+                start as u64,
+                len as u64,
+                done as u64,
+            )
+            .unwrap();
+            if n == 0 {
+                self.next(p);
+                continue;
+            }
+            let part = &self.frame[at as usize..(at + n) as usize];
+            digest.add(part);
+            file.write_all(part).unwrap();
+            done += n as usize;
+        }
+    }
+}
+fn readback(path: &str, buf: &mut [u8], sha: &Sha, expected: &[u8]) {
+    let mut f = File::open(path).unwrap();
+    loop {
+        let n = f.read(buf).unwrap();
+        if n == 0 {
+            break;
+        }
+        sha.add(&buf[..n]);
+    }
+    sha.check(expected);
+}
+fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
+    let root = format!("{dest}/{name}");
+    let mut p = Plan {
+        bytes: fs::read(format!("{plans}/{name}.plan")).unwrap(),
+        pos: 0,
+    };
+    assert!(p.take(8) == b"WSGPLN03");
+    let total = p.num();
+    let physical = p.take(32).to_vec();
+    let dict = p.block();
+    let count = p.num();
+    let index = p.pos;
+    assert!(count > 0 && count <= 1000000);
+    p.take(count * 72);
+    let packed = File::open(format!("{source}/{name}")).unwrap();
+    assert!(packed.metadata().unwrap().len() == total as u64);
+    let mut s = Stream {
+        packed,
+        decoder: Decoder(unsafe { ZSTD_createDCtx() }),
+        dict,
+        frame: Vec::new(),
+        start: 0,
+        offset: 0,
+        total,
+        remaining: count,
+        index,
+        archive: Sha::new(),
+        compressed: Sha::new(),
+    };
+    assert!(!s.decoder.0.is_null());
+    fs::create_dir(&root).unwrap();
+    let mut buf = vec![0u8; 262144];
+    let digest = Sha::new();
+    let mut parent = String::new();
+    let mut files = 0usize;
+    let groups = p.num();
+    for _ in 0..groups {
+        let pos = p.num();
+        let len = p.num();
+        let directory = p.num();
+        let copies = p.num();
+        assert!(directory <= 1 && copies > 0);
+        let expected = p.take(32).to_vec();
+        let mut first = String::new();
+        for i in 0..copies {
+            let key = String::from_utf8(p.block()).unwrap();
+            for part in key.split('/') {
+                assert!(
+                    !part.is_empty()
+                        && part != "."
+                        && part != ".."
+                        && !part.contains('\\')
+                        && !part.contains(':')
+                        && !part.contains('\0')
+                );
+            }
+            let path = format!("{root}/{key}");
+            if directory == 1 {
+                assert!(len == 0);
+                fs::create_dir_all(&path).unwrap();
+                continue;
+            }
+            let dir = &path[..path.rfind('/').unwrap()];
+            if dir != parent.as_str() {
+                fs::create_dir_all(dir).unwrap();
+                parent = dir.to_string();
+            }
+            let mut file = File::create_new(&path).unwrap();
+            if i == 0 {
+                s.write(&mut p, pos, len, &mut file, &digest);
+                digest.check(&expected);
+                first = path.clone();
+            } else {
+                let mut src = File::open(&first).unwrap();
+                loop {
+                    let n = src.read(&mut buf).unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    file.write_all(&buf[..n]).unwrap();
+                }
+            }
+            file.close().unwrap();
+            readback(&path, &mut buf, &digest, &expected);
+            files += 1;
+        }
+    }
+    assert!(p.pos == p.bytes.len());
+    while s.remaining > 0 {
+        s.next(&mut p);
+    }
+    assert!(s.offset == total);
+    s.archive.check(&physical);
+    println!("Rattle {name}: {files} verified");
+    files
+}
+fn worker(id: usize, args: &[String]) -> usize {
+    let mut files = 0usize;
+    let mut i = id;
+    while i < 19 {
+        let name = if i == 18 {
+            "SALVO2.wsg".to_string()
+        } else if i == 17 {
+            "TTW.wsg".to_string()
+        } else if i < 10 {
+            format!("part0{i}.wsg")
+        } else {
+            format!("part{i}.wsg")
+        };
+        files += extract(
+            &name,
+            &args[if i == 18 { 3 } else { 2 }],
+            &args[1],
+            &args[4],
+        );
+        i += 2;
+    }
+    files
+}
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::try_args().unwrap().collect();
+    assert!(args.len() == 5, "expected PLANS BASE SALVO NEW_DEST");
+    fs::create_dir(&args[4]).unwrap();
+    let (a, b) = std::thread::join(|| worker(0, &args), || worker(1, &args));
+    let total = a + b;
+    println!("Native total: {total} files verified");
+    assert!(total > 0);
+    ExitCode::SUCCESS
+}
