@@ -1,15 +1,19 @@
-TTW WSG 2.6.0   |   Offline setup   |   Windows x64
+TTW WSG 2.7.0   |   Offline setup   |   Windows x64
 
 Keep this private backup with your own licensed games and DLC.
 Run TTW-WSG.exe as your normal Windows user. No Rust installation needed.
 Keep the Index folder beside TTW-WSG.exe. Keep TTW.wsg and part00.wsg
 through part16.wsg together. Select the folder with the complete set
-from 2.4.0 or 2.3.0. Keep previous installers with their own releases.
+from a matching release such as 2.5.0. Keep previous installers with their own releases.
 The source ZIP, evidence and benchmark are optional.
 Setup checks indexed compressed frames and restored file contents with
 SHA-256 before applying PC-specific configuration changes.
 Compression reduces the offline package size only. The installed game
 and MO2 require the same space as before.
+
+For both profiles select SALVO 2 and keep SALVO2.wsg beside Setup.
+Choose Windowed for OneTweak borderless mode. Close MO2 before switching
+profiles. Select the profile in Setup and use Open MO2 or Shortcut.
 
 1. Install clean English Steam Fallout New Vegas 1.4.0.525 with all DLC
    and packs. Run its launcher once on this PC, save Options, and exit.
@@ -18,7 +22,7 @@ and MO2 require the same space as before.
 3. Choose two new local NTFS paths. Browse adds a suggested folder
    to the parent you select. Edit both paths directly as needed.
    Use short, simple paths without junctions, outside Steam and Setup.
-   Allow 95 GiB for MO2 plus 25 GiB for the game. Drives can differ.
+   Allow 95 GiB for original MO2 or 146 GiB with SALVO, plus 25 GiB for the game.
 4. Choose display size, window mode and a performance preset.
    Auto adapts to available memory and storage. Quiet reduces parallel
    work. Setup checks for conflicting output paths before extracting
@@ -67,11 +71,11 @@ Repair Mods hashes 201,689 installed mod files and extracts replacements
 for missing or changed files from affected parts. Extra files remain.
 Reset Config restores the installation snapshot of ModOrganizer.ini,
 three plugin JSON files and the profile's fallout.ini, falloutprefs.ini
-and settings.ini. These two actions require a 2.6.0 installation.
+and settings.ini. These two actions require a 2.7.0 installation.
 Both can undo intentional changes. Replaced originals are backed up.
 
 Full Repair checks the 575 TTW Data files and 15 runtime files against
-the install manifest. Use the matching 2.6.0 folders and original clean
+the install manifest. Use the matching 2.7.0 folders and original clean
 game. Damaged Data requires TTW.wsg and its index.
 Only affected files are replaced. Original damaged files are retained
 in a sibling repair folder. Allow up to 25 GiB for recovery.

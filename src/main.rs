@@ -5,6 +5,7 @@ mod indexed;
 mod maintenance;
 mod pixels;
 mod stats;
+mod variant;
 
 mod perf;
 mod pipeline;
@@ -109,6 +110,9 @@ fn packages() -> Vec<(String, String)> {
         .enumerate()
         .map(|(i, s)| (format!("part{i:02}.wsg"), s.trim().to_owned()))
         .collect();
+    if variant::enabled() {
+        v.push((variant::PACK.into(), variant::id().into()));
+    }
     v.push((TTW.into(), include_str!("../assets/ttw.sha").trim().into()));
     v
 }
@@ -257,6 +261,23 @@ fn configure(stage: &Path, mo: &Path, game: &Path, mode: &str, window: bool) -> 
         }
         fs::write(p, serde_json::to_vec(&v)?)?;
     }
+    if variant::enabled() {
+        fs::create_dir_all(stage.join(variant::ALT).join("saves"))?;
+        let ini = fs::read_to_string(stage.join("ModOrganizer.ini"))?;
+        let selector = |alt| format!("selected_profile=@ByteArray({})", variant::name(alt));
+        ensure!(
+            ini.contains(&selector(false)),
+            "Missing original profile selection"
+        );
+        fs::write(
+            stage.join("ModOrganizer.ini"),
+            ini.replace(&selector(false), &selector(true)),
+        )?;
+        display_settings(stage, variant::ALT, mode, window)?;
+    }
+    display_settings(stage, PROFILE, mode, window)
+}
+fn display_settings(stage: &Path, profile: &str, mode: &str, window: bool) -> Result<()> {
     let (w, h) = mode.split_once('x').context("Resolution")?;
     let read =
         |p: PathBuf| -> Result<String> { Ok(fs::read(p)?.into_iter().map(char::from).collect()) };
@@ -267,7 +288,7 @@ fn configure(stage: &Path, mo: &Path, game: &Path, mode: &str, window: bool) -> 
             .map(|(_, v)| v)
     });
     for file in ["fallout.ini", "falloutprefs.ini"] {
-        let p = stage.join(PROFILE).join(file);
+        let p = stage.join(profile).join(file);
         let raw = read(p.clone())?;
         let mut out = String::new();
         let mut skip = false;
@@ -634,6 +655,15 @@ fn execute(
             "Choose clean Steam New Vegas"
         )
     }
+    variant::detect(&mo, action)?;
+    report(format!(
+        "Profile set: {}",
+        if variant::enabled() {
+            "WSG + SALVO 2"
+        } else {
+            "WSG"
+        }
+    ));
     if action == 5 {
         return service::health(&mo, &game, &bundle);
     }
@@ -688,7 +718,14 @@ fn execute(
         "Select a supported resolution"
     );
     ensure!(!mo.try_exists()?, "Choose a new MO2 destination");
-    let stamp = json!([env!("CARGO_PKG_VERSION"), source, mo, game]).to_string();
+    let stamp = json!([
+        env!("CARGO_PKG_VERSION"),
+        source,
+        mo,
+        game,
+        variant::enabled()
+    ])
+    .to_string();
     indexed::RECOVER.store(ms.exists() || gs.exists(), Relaxed);
     if indexed::RECOVER.load(Relaxed) {
         report("Recovering interrupted installation • validating existing files".into());
@@ -708,11 +745,13 @@ fn execute(
         system::disk(&mo),
         system::disk(&game),
     ];
-    let required = if win::drive(&mo) == win::drive(&game) {
-        120
-    } else {
-        95
-    };
+    let extra_space = if variant::enabled() { 51 } else { 0 };
+    let required = extra_space
+        + if win::drive(&mo) == win::drive(&game) {
+            120
+        } else {
+            95
+        };
     let requested = ssd;
     let eligible = engine::cache(
         requested,
@@ -749,8 +788,7 @@ fn execute(
     ));
     let mut total = 0;
     for (k, _) in &jobs {
-        total += bundle
-            .join(k)
+        total += variant::archive(&bundle, k)
             .metadata()
             .with_context(|| format!("Missing {k}"))?
             .len()
@@ -762,9 +800,11 @@ fn execute(
     if !ms.exists() && !gd.exists() {
         let same = win::drive(&mo) == win::drive(&game);
         ensure!(
-            win::free(&mo)? >> 30 >= (if same { 120 } else { 95 }) + if ssd { 16 } else { 0 }
+            win::free(&mo)? >> 30
+                >= extra_space + (if same { 120 } else { 95 }) + if ssd { 16 } else { 0 }
                 && win::free(&game)? >> 30 >= 25,
-            "Allow 95 GiB for MO2, 25 GiB for the game, plus 16 GiB with caching"
+            "Allow {} GiB for MO2, 25 GiB for the game, plus 16 GiB with caching",
+            95 + extra_space
         );
     }
     for p in [&ms, gd] {
@@ -801,9 +841,9 @@ fn execute(
         let path = if ssd && name == TTW {
             cache.join(name)
         } else {
-            bundle.join(name)
+            variant::archive(&bundle, name)
         };
-        let mut plan = engine::Plan::read(bundle.join(name), id, &mut seen)?;
+        let mut plan = engine::Plan::read(variant::archive(&bundle, name), id, &mut seen)?;
         plan.file = path;
         if name == TTW {
             seen.clear()
@@ -1037,7 +1077,7 @@ fn execute(
             .read_dir()?
             .filter(|e| e.as_ref().is_ok_and(|x| x.path().is_dir()))
             .count()
-            == 621
+            == 621 + if variant::enabled() { variant::FOLDERS } else { 0 }
             && ms.join("ModOrganizer.exe").is_file(),
         "Incomplete MO2"
     );
@@ -1062,6 +1102,10 @@ fn execute(
     fs::remove_file(cache.join(&jobs[1].1))?;
     configure(&ms, &mo, &game, &mode, window)?;
     service::validate_paths(&ms, &mo, &game)?;
+    if variant::enabled() {
+        variant::check(&ms)?;
+        fs::write(ms.join(".wsg-maintenance/salvo2"), variant::id())?;
+    }
     service::snapshot(&ms)?;
     fs::write(ms.join("WSG-deployment.txt"), game.to_str().unwrap())?;
     if STOP.load(Relaxed) {
@@ -1108,10 +1152,11 @@ fn main() {
             "install" | "repair" | "quick" | "mods" | "config" | "health" | "update" | "verify"
         )
     {
-        eprintln!("install|repair|quick|mods|config|health|update|verify SOURCE MO GAME ARCHIVES [WxH|native] [auto|quiet|balanced|maximum]");
+        eprintln!("install|repair|quick|mods|config|health|update|verify SOURCE MO GAME ARCHIVES [WxH|native] [auto|quiet|balanced|maximum] [--salvo] [--verify]");
         std::process::exit(2)
     }
     let start = Instant::now();
+    variant::SELECTED.store(args.iter().any(|x| x == "--salvo"), Relaxed);
     indexed::DEEP.store(args.iter().any(|x| x == "--verify"), Relaxed);
     let mode = args
         .get(5)

@@ -16,6 +16,7 @@ pub fn load(src: &Path, h: &str) -> Result<Index> {
     let size = src.metadata()?.len();
     let line = include_str!("../assets/maps.txt")
         .lines()
+        .chain(variant::MAP.lines())
         .find(|s| s.starts_with(&format!("{n} {size} ")))
         .with_context(|| format!("Wrong version or damaged archive {n} ({size} bytes)"))?;
     let parts = line.split_whitespace().collect::<Vec<_>>();
@@ -39,6 +40,7 @@ pub fn load(src: &Path, h: &str) -> Result<Index> {
 pub fn archive_sha(n: &str, size: u64) -> Option<&'static str> {
     include_str!("../assets/maps.txt")
         .lines()
+        .chain(variant::MAP.lines())
         .find(|s| s.starts_with(&format!("{n} {size} ")))?
         .split_whitespace()
         .nth(5)

@@ -207,16 +207,22 @@ mod tests {
 #[ignore = "Requires a complete local WSG archive set"]
 fn archive_roundtrip() -> Result<()> {
     let source = PathBuf::from(std::env::var("WSG_ARCHIVES")?);
+    let extra = std::env::var_os("WSG_TEST_SALVO").map(PathBuf::from);
     let scratch = std::env::temp_dir().join(format!("roundtrip-{}", std::process::id()));
     fs::create_dir(&scratch)?;
     let mut seen = HashSet::new();
     let mut files = 0;
     let pool = pool(win::Disk::Ssd, Mode::Balanced)?;
-    for (name, id) in packages() {
+    let mut archives = packages();
+    if extra.is_some() {
+        archives.insert(archives.len()-1, (variant::PACK.into(),variant::id().into()));
+    }
+    for (name, id) in archives {
         if name == TTW {
             seen.clear()
         }
-        let mut p = Plan::read(source.join(&name), &id, &mut seen)?;
+        let dir = if name == variant::PACK { extra.as_ref().unwrap() } else { &source };
+        let mut p = Plan::read(dir.join(&name), &id, &mut seen)?;
         files += p.files.len();
         let idx = indexed::load(&p.file, &id)?;
         let sample = idx
@@ -237,7 +243,7 @@ fn archive_roundtrip() -> Result<()> {
         ensure!(p.check(&scratch, &pool, false)?.is_empty());
         fs::remove_file(target)?;
     }
-    assert_eq!(files, 204973);
+    assert_eq!(files, 204973 + if extra.is_some() { variant::FILES + 13 } else { 0 });
     fs::remove_dir_all(scratch)?;
     Ok(())
 }

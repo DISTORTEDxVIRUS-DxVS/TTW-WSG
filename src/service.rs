@@ -10,6 +10,11 @@ fn configs() -> Vec<String> {
     for k in ["fallout.ini", "falloutprefs.ini", "settings.ini"] {
         v.push(format!(r"{PROFILE}\{k}"))
     }
+    if variant::enabled() {
+        for k in ["fallout.ini", "falloutprefs.ini", "settings.ini"] {
+            v.push(format!(r"{}\{k}", variant::ALT));
+        }
+    }
     v
 }
 pub fn index(mo: &Path, plans: impl Iterator<Item = engine::Plan>) -> Result<()> {
@@ -24,8 +29,8 @@ pub fn index(mo: &Path, plans: impl Iterator<Item = engine::Plan>) -> Result<()>
         fs::write(root.join(h), serde_json::to_vec(&t)?)?;
     }
     ensure!(
-        count == 201689,
-        "Expected 201689 indexed mod files, got {count}"
+        count == variant::mod_count(),
+        "Unexpected indexed mod file count: {count}"
     );
     Ok(())
 }
@@ -194,7 +199,10 @@ pub fn restore(
         let mut jobs = vec![];
         let n = policy.limit(perf::solid(win::disk(mo)));
         let pool = rayon::ThreadPoolBuilder::new().num_threads(n).build()?;
-        TOTAL.store(91619486748, Relaxed);
+        TOTAL.store(
+            91619486748 + if variant::enabled() { variant::BYTES } else { 0 },
+            Relaxed,
+        );
         let mut count = 0;
         for (archive, h) in packages() {
             if archive == TTW {
@@ -223,17 +231,17 @@ pub fn restore(
                 jobs.push((archive, h, changes))
             }
         }
-        ensure!(count == 201689, "Incomplete mod index");
+        ensure!(count == variant::mod_count(), "Incomplete mod index");
         if !jobs.is_empty() {
             let mut total = 0;
             for (k, _, _) in &jobs {
-                total += bundle.join(k).metadata()?.len()
+                total += variant::archive(bundle, k).metadata()?.len()
             }
             DONE.store(0, Relaxed);
             TOTAL.store(total, Relaxed);
             for (k, h, t) in jobs {
                 report(format!("Restoring {} files from {k}", t.len()));
-                extract_mode(&bundle.join(k), &stage, &h, Some(&t), policy)?;
+                extract_mode(&variant::archive(bundle, &k), &stage, &h, Some(&t), policy)?;
                 bad.extend(t);
             }
         }
@@ -298,16 +306,22 @@ pub fn health(mo: &Path, game: &Path, bundle: &Path) -> Result<String> {
     win::preferences()?;
     for (k, _) in packages() {
         ensure!(
-            bundle.join(&k).metadata().is_ok_and(|m| m.len() > 0),
+            variant::archive(bundle, &k)
+                .metadata()
+                .is_ok_and(|m| m.len() > 0),
             "Missing {k}"
         )
     }
     if !game.exists() && !mo.exists() {
         return Ok(
-            "Source, launcher preferences and 18 archives found. Ready for installation.".into(),
+            "Source, launcher preferences and required archives found. Ready for installation."
+                .into(),
         );
     }
     pair(mo, game)?;
+    if variant::enabled() {
+        variant::check(mo)?;
+    }
     for f in [
         "ModOrganizer.exe",
         "portable.txt",

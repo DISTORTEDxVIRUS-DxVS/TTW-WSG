@@ -1,8 +1,8 @@
 # TTW WSG
 
-Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.6.0**. The installer and archive repacker are written in Rust.
+Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.7.0**. The installer and archive repacker are written in Rust.
 
-[Changes and validation plan](docs/Development-260.md)
+[Changes and test results](docs/Development-270.md)
 
 ## Build
 
@@ -17,6 +17,8 @@ See [the Windows build guide](INSTALL-SOURCE.txt) and [manual Cargo and repacker
 Supply your own licensed game and matching private archive set. Choose a clean New Vegas source and two new destination folders for portable MO2 and the deployed game. The drives can differ. Enable **Verify after install** to check the written files before first launch.
 
 [Installation and repair guide](Readme.txt) · [v2.5.0 benchmark plan](docs/Benchmark-250.md) · [Earlier benchmark notes](docs/Benchmark.txt) · [Release verification](docs/Verification.md)
+
+Select **Original WSG** for the standard profile alone. **SALVO 2** installs both profiles and needs the matching private `SALVO2.wsg` beside Setup or in the archive folder. Close MO2 before switching profiles with **Open MO2**.
 
 ## Project files
 

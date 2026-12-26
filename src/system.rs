@@ -64,15 +64,30 @@ pub fn steam() -> Option<PathBuf> {
                 && !p.join(r"Data\TaleOfTwoWastelands.esm").exists()
         })
 }
-pub fn shortcut(mo: &Path) -> Result<()> {
+pub fn shortcut(mo: &Path, alt: bool) -> Result<()> {
     ensure!(
         mo.is_absolute()
             && mo.join("WSG-deployment.txt").is_file()
             && mo.join("ModOrganizer.exe").is_file(),
         "Choose an installed MO2"
     );
-    let script = r#"$ErrorActionPreference='Stop';$path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'TTW WSG 2.6.0.lnk';if(Test-Path -LiteralPath $path){throw 'Shortcut already exists'};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($path);$s.TargetPath=Join-Path $env:WSG_FOLDER 'ModOrganizer.exe';$s.WorkingDirectory=$env:WSG_FOLDER;$s.Save()"#;
-    let out = ps(script).env("WSG_FOLDER", mo).output()?;
+    ensure!(
+        mo.join(variant::profile(alt)).join("modlist.txt").is_file(),
+        "Selected profile is not installed"
+    );
+    let script = r#"$ErrorActionPreference='Stop';$path=Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) $env:WSG_LINK;if(Test-Path -LiteralPath $path){throw 'Shortcut already exists'};$s=(New-Object -ComObject WScript.Shell).CreateShortcut($path);$s.TargetPath=Join-Path $env:WSG_FOLDER 'ModOrganizer.exe';$s.WorkingDirectory=$env:WSG_FOLDER;$s.Arguments='--profile "'+$env:WSG_PROFILE+'"';$s.Save()"#;
+    let out = ps(script)
+        .env("WSG_FOLDER", mo)
+        .env(
+            "WSG_LINK",
+            if alt {
+                "TTW WSG 2.7.0 SALVO 2.lnk"
+            } else {
+                "TTW WSG 2.7.0.lnk"
+            },
+        )
+        .env("WSG_PROFILE", variant::name(alt))
+        .output()?;
     ensure!(
         out.status.success(),
         "Cannot create desktop shortcut. Check for an existing shortcut."
@@ -118,12 +133,13 @@ pub fn history_key(paths: &[String; 4], mode: Mode, cache: bool) -> String {
         .each_ref()
         .map(|p| p.chars().next().unwrap_or('?').to_ascii_uppercase());
     format!(
-        "{layout:?}-{mode:?}-{cache}-{}",
+        "{layout:?}-{mode:?}-{cache}-{}-{}",
+        variant::enabled(),
         indexed::DEEP.load(Relaxed)
     )
 }
 pub fn median(key: &str) -> Option<u64> {
-    let path = log_dir().join("times-260.tsv");
+    let path = log_dir().join("times-270.tsv");
     if fs::metadata(&path).ok()?.len() > 1024 * 1024 {
         return None;
     }
@@ -185,7 +201,7 @@ pub fn run(
         "Verify files",
     ][action as usize];
     write(&format!(
-        "2.6.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
+        "2.7.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
     ));
     for counter in [
         &engine::EXTRACTED,
@@ -215,7 +231,7 @@ pub fn run(
             if let Ok(mut t) = OpenOptions::new()
                 .append(true)
                 .create(true)
-                .open(dir.join("times-260.tsv"))
+                .open(dir.join("times-270.tsv"))
             {
                 let _ = writeln!(t, "{key}\t{}", start.elapsed().as_secs());
             }
@@ -225,7 +241,7 @@ pub fn run(
         let portable = log.with_extension("json");
         let entry = json!({"version":env!("CARGO_PKG_VERSION"),"operation":name,"passed":result.is_ok(),
         "seconds":start.elapsed().as_secs_f64(),"policy":format!("{policy:?}"),
-        "requested_cache":ssd,"requested_resolution":mode,"windowed":window,
+        "includes_salvo":variant::enabled(),"requested_cache":ssd,"requested_resolution":mode,"windowed":window,
         "full_readback":action==0 && indexed::DEEP.load(Relaxed),
         "archive_files":engine::FILES.load(Relaxed),"readback_files":engine::CHECKED.load(Relaxed),
         "restored":engine::FIXED.load(Relaxed),"written":indexed::RESTORED.load(Relaxed),
