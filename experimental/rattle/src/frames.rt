@@ -53,3 +53,29 @@ pub fn expand(data: &[u8], raw: usize) -> Option<Vec<u8>> {
     }
     Some(out)
 }
+
+// A file can start after a metadata gap and continue across multiple frames.
+// Return the local offset and byte count needed from this frame.
+pub fn segment(frame: u64, width: u64, file: u64, length: u64, done: u64) -> Option<(u64, u64)> {
+    if done > length || !fits(frame, width, u64::MAX) || !fits(file, length, u64::MAX) {
+        return None;
+    }
+    let next = file + done;
+    if next < frame {
+        return None;
+    }
+    let offset = next - frame;
+    if offset >= width {
+        return Some((width, 0));
+    }
+    let available = width - offset;
+    let remaining = length - done;
+    Some((
+        offset,
+        if remaining < available {
+            remaining
+        } else {
+            available
+        },
+    ))
+}

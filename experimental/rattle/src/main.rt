@@ -1,10 +1,15 @@
 #![dialect(Rust)]
 mod frames;
 
-fn main() {
+use std::process::ExitCode;
+fn main() -> ExitCode {
     assert!(frames::frame_ok(0, 0, 12, 12, 0, 0, 4, 2));
     assert!(!frames::fits(u64::MAX, 1, u64::MAX));
+    assert_eq!(frames::segment(0, 6, 4, 5, 0), Some((4, 2)));
+    assert_eq!(frames::segment(6, 7, 4, 5, 2), Some((0, 3)));
+    assert!(frames::segment(7, 6, 4, 5, 2).is_none());
     let sample = [16u8,0,0,0,2,0,0,0,16,0,0,0,2,0,0,0,65,66];
     assert_eq!(frames::expand(&sample, 4), Some(vec![65u8,66,65,66]));
     assert!(frames::expand(&sample, 3).is_none());
+    ExitCode::SUCCESS
 }

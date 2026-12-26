@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 use std::{fs, io::Read, path::Path};
 #[path = "src/frames.rt"]
 mod frames;
+mod restore;
 
 #[derive(Deserialize)]
 struct Index {
@@ -24,7 +25,13 @@ fn hash(data: &[u8]) -> String {
     format!("{:X}", Sha256::digest(data))
 }
 
-fn probe(root: &Path, file: &Path, maps: &str, full: bool) -> Result<(usize, u64)> {
+fn probe(
+    root: &Path,
+    file: &Path,
+    maps: &str,
+    full: bool,
+    dest: Option<&Path>,
+) -> Result<(usize, u64, usize)> {
     let mut input = fs::File::open(file)?;
     let len = input.metadata()?.len();
     let name = file.file_name().unwrap().to_str().unwrap();
@@ -65,6 +72,7 @@ fn probe(root: &Path, file: &Path, maps: &str, full: bool) -> Result<(usize, u64
             "group beyond stream"
         );
     }
+    let mut restore = restore::Restore::default();
     let mut archive = Sha256::new();
     let mut dictionary = zstd::bulk::Decompressor::with_dictionary(&idx.dict)?;
     for f in &idx.frames {
@@ -79,6 +87,9 @@ fn probe(root: &Path, file: &Path, maps: &str, full: bool) -> Result<(usize, u64
                 .context("bad copy record")?,
         };
         ensure!(raw.len() == f.raw);
+        if full {
+            restore.consume(&idx, dest, f.start, &raw)?;
+        }
         if !full {
             break;
         }
@@ -94,14 +105,19 @@ fn probe(root: &Path, file: &Path, maps: &str, full: bool) -> Result<(usize, u64
         idx.frames.len(),
         kinds
     );
-    Ok((idx.frames.len(), len))
+    if full {
+        restore.finish(&idx)?;
+    }
+    Ok((idx.frames.len(), len, restore.files))
 }
 
 fn main() -> Result<()> {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
     ensure!(
-        args.len() == 3 || (args.len() == 4 && args[3] == "--full"),
-        "expected SOURCE_ROOT BASE_DIR SALVO_DIR [--full]"
+        args.len() == 3
+            || (args.len() == 5 && args[3] == "--extract")
+            || (args.len() == 4 && args[3] == "--full"),
+        "expected SOURCE_ROOT BASE_DIR SALVO_DIR [--full | --extract NEW_DIR]"
     );
     let root = Path::new(&args[0]);
     let maps = format!(
@@ -109,7 +125,11 @@ fn main() -> Result<()> {
         fs::read_to_string(root.join("assets/maps.txt"))?,
         fs::read_to_string(root.join("assets/salvo.txt"))?
     );
-    let mut totals = (0, 0);
+    let dest = args.get(4).map(Path::new);
+    if let Some(dir) = dest {
+        fs::create_dir(dir)?;
+    }
+    let mut totals = (0, 0, 0);
     for i in 0..19 {
         let name = match i {
             17 => "TTW.wsg".into(),
@@ -117,15 +137,19 @@ fn main() -> Result<()> {
             _ => format!("part{i:02}.wsg"),
         };
         let path = Path::new(&args[if i == 18 { 2 } else { 1 }]).join(&name);
-        let (frames, len) = probe(root, &path, &maps, args.len() == 4).context(name)?;
+        let dir = dest.map(|d| d.join(&name));
+        let (frames, len, files) =
+            probe(root, &path, &maps, args.len() >= 4, dir.as_deref()).context(name)?;
+        totals.2 += files;
         totals.0 += frames;
         totals.1 += len;
     }
     println!(
-        "19 archives, {} frames, {} bytes, full={}",
+        "19 archives, {} files, {} frames, {} bytes, full={}",
+        totals.2,
         totals.0,
         totals.1,
-        args.len() == 4
+        args.len() >= 4
     );
     Ok(())
 }
