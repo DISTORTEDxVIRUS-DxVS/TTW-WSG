@@ -3,7 +3,7 @@ import ctypes as c
 from hashlib import sha256
 from pathlib import Path
 from struct import pack
-from subprocess import run
+from subprocess import run, Popen, PIPE
 import sys
 import tempfile
 
@@ -32,7 +32,7 @@ def make(root, name, bad=None):
         frame = buf.raw[:size]
         frames += words(len(packed), size, start, len(chunk), 0) + digest(frame)
         packed += frame
-    plan = b"WSGPLN03" + words(len(packed)) + digest(packed) + block(b"")
+    plan = b"WSGPLN03" + words(len(packed)) + digest(b"wrong" if bad=="archive" else packed) + block(b"")
     plan += words(2) + frames + words(2)
     extra = 520 if name == 'part00.wsg' else 0
     plan += words(2,6,0,2+extra) + digest(b"wrong" if bad=="content" else data)
@@ -61,8 +61,30 @@ with tempfile.TemporaryDirectory() as tmp:
         assert (root/'ok'/'part00.wsg'/'d'/f'cache{i}').read_bytes()==b'abcdef'
     print(result.stdout.decode().splitlines()[0])
     assert launch("ok").returncode!=0
-    for bad in ["content","frame","path"]:
+    for bad in ["content","frame","archive","path"]:
         make(root,names[0],bad)
         result=launch(bad)
         assert result.returncode!=0 and not (root/bad/"escape").exists()
-    print("PASS: 19 synthetic archives, 577 files, two full batches, exclusive destination, corrupt file/frame, traversal")
+        if bad!="path":
+            stage = "reconstruction" if bad=="content" else bad
+            assert ("mismatch during "+stage).encode() in result.stderr, result.stderr
+    print("PASS: 19 synthetic archives, 577 files, two full batches, exclusive destination, corrupt file/frame/archive, traversal")
+    if "--readback" in sys.argv:
+        # Change a closed test file before the first batch is dispatched.
+        make(root,names[0])
+        for attempt in range(5):
+            dest=root/f"changed{attempt}"
+            folder=dest/names[0]
+            with Popen([exe,root,root,root,dest],cwd=root,stdout=PIPE,stderr=PIPE) as child:
+                while child.poll() is None:
+                    if (folder/"copy").exists():
+                        (folder/"d/file").write_bytes(b"ABCDEF")
+                        break
+                stdout,stderr=child.communicate(timeout=30)
+            if child.returncode:
+                assert b"mismatch during readback" in stderr and b"second read" in stderr,stderr
+                assert b"Native total" not in stdout
+                print("PASS: post-close modification rejected during readback")
+                break
+        else:
+            raise RuntimeError("missed the readback test window")

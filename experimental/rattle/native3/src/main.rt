@@ -39,15 +39,20 @@ impl Sha {
     fn add(&self, b: &[u8]) {
         assert!(unsafe { EVP_DigestUpdate(self.0, b.as_ptr(), b.len()) } == 1);
     }
-    fn check(&self, expected: &[u8], stage: &str, target: &str) {
+    fn finish(&self) -> [u8; 32] {
         let mut result = [0u8; 32];
         let mut n = 0u32;
         assert!(unsafe { EVP_DigestFinal_ex(self.0, result.as_mut_ptr(), &mut n) } == 1);
-        assert!(
-            n == 32 && &result[..] == expected,
-            "SHA-256 mismatch during {stage}: {target}"
-        );
+        assert!(n == 32);
         self.reset();
+        result
+    }
+    fn check(&self, expected: &[u8], stage: &str, target: &str) {
+        let got = self.finish();
+        assert!(
+            &got[..] == expected,
+            "SHA-256 mismatch during {stage}: {target}, expected {expected:?}, got {got:?}"
+        );
     }
 }
 impl Drop for Sha {
@@ -90,6 +95,7 @@ impl Plan {
     }
 }
 struct Stream {
+    name: String,
     packed: File,
     decoder: Decoder,
     dict: Vec<u8>,
@@ -130,8 +136,12 @@ impl Stream {
         b.resize(size, 0u8);
         self.packed.read_exact(&mut b).unwrap();
         self.compressed.add(&b);
-        self.compressed
-            .check(p.take(32), "frame", &format!("offset {off} ({size} bytes)"));
+        let name = &self.name;
+        self.compressed.check(
+            p.take(32),
+            "frame",
+            &format!("{name} offset {off} ({size} bytes)"),
+        );
         self.archive.add(&b);
         self.index = p.pos;
         p.pos = save;
@@ -169,6 +179,7 @@ impl Stream {
         file: &mut File,
         digest: &Sha,
         cache: &mut Vec<u8>,
+        buffered: bool,
     ) {
         let mut done = 0usize;
         while done < len {
@@ -186,7 +197,7 @@ impl Stream {
             }
             let part = &self.frame[at as usize..(at + n) as usize];
             digest.add(part);
-            if len <= SMALL {
+            if buffered {
                 cache.extend_from_slice(part);
             } else {
                 file.write_all(part).unwrap();
@@ -195,24 +206,35 @@ impl Stream {
         }
     }
 }
-fn readback(path: &str, buf: &mut [u8], sha: &Sha, expected: &[u8]) {
+fn readback(path: &str, buf: &mut [u8], sha: &Sha) -> (usize, [u8; 32]) {
     let mut f = File::open(path).unwrap();
+    let mut bytes = 0usize;
     loop {
         let n = f.read(buf).unwrap();
         if n == 0 {
             break;
         }
         sha.add(&buf[..n]);
+        bytes += n;
     }
-    sha.check(expected, "readback", path);
+    (bytes, sha.finish())
 }
 const SMALL: usize = 256 * 1024;
-type Batch = Vec<(String, Vec<u8>)>;
+const DUPLICATE: usize = 4 * 1024 * 1024;
+type Batch = Vec<(String, Vec<u8>, usize)>;
 fn verify_batch(items: Batch) -> usize {
     let sha = Sha::new();
     let mut buffer = vec![0u8; 1024 * 1024];
-    for (path, expected) in &items {
-        readback(path, &mut buffer, &sha, expected);
+    for (path, expected, len) in &items {
+        let (bytes, got) = readback(path, &mut buffer, &sha);
+        if bytes != *len || &got[..] != &expected[..] {
+            // A fresh handle and context are diagnostic only. Never accept a failed first read.
+            println!("Readback failed: {path}, expected {len} bytes {expected:?}, got {bytes} bytes {got:?}");
+            let (again, second) = readback(path, &mut buffer, &Sha::new());
+            panic!(
+                "SHA-256 mismatch during readback: {path}, second read {again} bytes {second:?}"
+            );
+        }
     }
     items.len()
 }
@@ -230,7 +252,7 @@ impl Readback {
         }
     }
     fn push(&mut self, path: String, expected: Vec<u8>, len: usize) {
-        self.items.push((path, expected));
+        self.items.push((path, expected, len));
         self.bytes += len;
         if self.items.len() >= 256 || self.bytes >= 64 * 1024 * 1024 {
             self.wait();
@@ -265,6 +287,7 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
     let packed = File::open(format!("{source}/{name}")).unwrap();
     assert!(packed.metadata().unwrap().len() == total as u64);
     let mut s = Stream {
+        name: name.to_string(),
         packed,
         decoder: Decoder(unsafe { ZSTD_createDCtx() }),
         dict,
@@ -290,7 +313,7 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
         parallel,
     };
     let digest = Sha::new();
-    let mut parent = String::new();
+    let mut parents = std::collections::HashSet::new();
     let mut files = 0usize;
     let groups = p.num();
     for _ in 0..groups {
@@ -301,6 +324,7 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
         assert!(directory <= 1 && copies > 0);
         let expected = p.take(32).to_vec();
         cache.clear();
+        let buffered = len <= SMALL || (copies > 1 && len <= DUPLICATE);
         let mut first = String::new();
         for i in 0..copies {
             let key = String::from_utf8(p.block()).unwrap();
@@ -321,21 +345,20 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
                 continue;
             }
             let dir = &path[..path.rfind('/').unwrap()];
-            if dir != parent.as_str() {
+            if parents.insert(dir.to_string()) {
                 fs::create_dir_all(dir).unwrap();
-                parent = dir.to_string();
             }
             let mut file = File::create_new(&path).unwrap();
             if i == 0 {
-                s.write(&mut p, pos, len, &mut file, &digest, &mut cache);
+                s.write(&mut p, pos, len, &mut file, &digest, &mut cache, buffered);
                 digest.check(&expected, "reconstruction", &path);
-                if len <= SMALL {
+                if buffered {
                     file.write_all(&cache).unwrap();
                 } else if copies > 1 {
                     first = path.clone();
                 }
             } else {
-                if len <= SMALL {
+                if buffered {
                     file.write_all(&cache).unwrap();
                 } else {
                     let mut src = File::open(&first).unwrap();
