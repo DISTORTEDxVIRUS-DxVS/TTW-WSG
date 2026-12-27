@@ -1,4 +1,6 @@
-# Phase 3 native extraction benchmark
+# Native extraction benchmark
+
+See [Phase 4 measurements and integrity caveat](Phase4.md) for the current implementation. The two-worker design and single pair below describe Phase 3 at commit `8af7f41`. The build and baseline commands also work with Phase 4.
 
 The self-hosted Rattle compiler builds a Linux x86-64 executable. Two Rattle workers own separate decompression and hash contexts. Each reads one archive at a time, checks compressed frames, reconstructs files across frame boundaries, exclusively creates output files, materializes duplicate copies and reads each file back for SHA-256 verification. Rattle also checks the full physical archive digest. Rattle calls libzstd for dictionary and standard decompression and OpenSSL EVP for SHA-256 through the C ABI. The kind 2 copy decoder is in frames.rt.
 
@@ -18,7 +20,7 @@ python3 native3/fixtures.py native3/wsg-native
 python3 native3/time_run.py native3/wsg-native "$PLANS" "$BASE" "$SALVO" "$NEW"
 ~~~
 
-The fixture generates 19 tiny archives, checks 57 outputs including duplicates and empty files, and expects failures for an existing destination, changed compressed bytes, incorrect content hashes and traversal. The timing wrapper requires all 206,628 files from the tested private set. Budget at least 157 GiB plus filesystem overhead per real output tree.
+The current fixture generates 19 tiny archives, checks 577 outputs including duplicates and empty files, and expects failures for an existing destination, changed compressed bytes, incorrect content hashes and traversal. The timing wrapper requires all 206,628 files from the tested private set. Budget at least 157 GiB plus filesystem overhead per real output tree.
 
 ## Windows Rust baseline
 

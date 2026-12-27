@@ -34,8 +34,11 @@ def make(root, name, bad=None):
         packed += frame
     plan = b"WSGPLN03" + words(len(packed)) + digest(packed) + block(b"")
     plan += words(2) + frames + words(2)
-    plan += words(2,6,0,2) + digest(b"wrong" if bad=="content" else data)
+    extra = 520 if name == 'part00.wsg' else 0
+    plan += words(2,6,0,2+extra) + digest(b"wrong" if bad=="content" else data)
     plan += block(b"../escape" if bad=="path" else b"d/file") + block(b"copy")
+    for i in range(extra):
+        plan += block(f'd/cache{i}'.encode())
     plan += words(8,0,0,1) + digest(b"") + block(b"zero")
     (root/name).write_bytes(packed if bad!="frame" else packed[::-1])
     (root/(name+".plan")).write_bytes(plan)
@@ -54,9 +57,12 @@ with tempfile.TemporaryDirectory() as tmp:
         folder=root/"ok"/name
         assert (folder/"d/file").read_bytes()==(folder/"copy").read_bytes()==b"abcdef"
         assert (folder/"zero").read_bytes()==b""
+    for i in range(520):
+        assert (root/'ok'/'part00.wsg'/'d'/f'cache{i}').read_bytes()==b'abcdef'
+    print(result.stdout.decode().splitlines()[0])
     assert launch("ok").returncode!=0
     for bad in ["content","frame","path"]:
         make(root,names[0],bad)
         result=launch(bad)
         assert result.returncode!=0 and not (root/bad/"escape").exists()
-    print("PASS: two workers, 19 synthetic archives, 57 files, exclusive destination, corrupt file/frame, traversal")
+    print("PASS: 19 synthetic archives, 577 files, two full batches, exclusive destination, corrupt file/frame, traversal")

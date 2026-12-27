@@ -39,11 +39,14 @@ impl Sha {
     fn add(&self, b: &[u8]) {
         assert!(unsafe { EVP_DigestUpdate(self.0, b.as_ptr(), b.len()) } == 1);
     }
-    fn check(&self, expected: &[u8]) {
+    fn check(&self, expected: &[u8], stage: &str, target: &str) {
         let mut result = [0u8; 32];
         let mut n = 0u32;
         assert!(unsafe { EVP_DigestFinal_ex(self.0, result.as_mut_ptr(), &mut n) } == 1);
-        assert!(n == 32 && &result[..] == expected, "SHA-256 mismatch");
+        assert!(
+            n == 32 && &result[..] == expected,
+            "SHA-256 mismatch during {stage}: {target}"
+        );
         self.reset();
     }
 }
@@ -90,6 +93,7 @@ struct Stream {
     packed: File,
     decoder: Decoder,
     dict: Vec<u8>,
+    packed_buf: Vec<u8>,
     frame: Vec<u8>,
     start: usize,
     offset: usize,
@@ -122,14 +126,17 @@ impl Stream {
                     kind as u8
                 )
         );
-        let mut b = vec![0u8; size];
+        let mut b = std::mem::take(&mut self.packed_buf);
+        b.resize(size, 0u8);
         self.packed.read_exact(&mut b).unwrap();
         self.compressed.add(&b);
-        self.compressed.check(p.take(32));
+        self.compressed
+            .check(p.take(32), "frame", &format!("offset {off} ({size} bytes)"));
         self.archive.add(&b);
         self.index = p.pos;
         p.pos = save;
-        let mut out = vec![0u8; raw + if kind == 2 { 1048576 } else { 0 }];
+        let mut out = std::mem::take(&mut self.frame);
+        out.resize(raw + if kind == 2 { 1048576 } else { 0 }, 0u8);
         let dict_len = if kind == 0 { 0 } else { self.dict.len() };
         let n = unsafe {
             ZSTD_decompress_usingDict(
@@ -142,6 +149,7 @@ impl Stream {
                 dict_len,
             )
         };
+        self.packed_buf = b;
         assert!(n <= out.len(), "Zstandard decode failed");
         self.frame = if kind == 2 {
             frames::expand(&out[..n], raw).unwrap()
@@ -153,7 +161,15 @@ impl Stream {
         self.offset += size;
         self.remaining -= 1;
     }
-    fn write(&mut self, p: &mut Plan, start: usize, len: usize, file: &mut File, digest: &Sha) {
+    fn write(
+        &mut self,
+        p: &mut Plan,
+        start: usize,
+        len: usize,
+        file: &mut File,
+        digest: &Sha,
+        cache: &mut Vec<u8>,
+    ) {
         let mut done = 0usize;
         while done < len {
             let (at, n) = frames::segment(
@@ -170,7 +186,11 @@ impl Stream {
             }
             let part = &self.frame[at as usize..(at + n) as usize];
             digest.add(part);
-            file.write_all(part).unwrap();
+            if len <= SMALL {
+                cache.extend_from_slice(part);
+            } else {
+                file.write_all(part).unwrap();
+            }
             done += n as usize;
         }
     }
@@ -184,9 +204,51 @@ fn readback(path: &str, buf: &mut [u8], sha: &Sha, expected: &[u8]) {
         }
         sha.add(&buf[..n]);
     }
-    sha.check(expected);
+    sha.check(expected, "readback", path);
 }
-fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
+const SMALL: usize = 256 * 1024;
+type Batch = Vec<(String, Vec<u8>)>;
+fn verify_batch(items: Batch) -> usize {
+    let sha = Sha::new();
+    let mut buffer = vec![0u8; 1024 * 1024];
+    for (path, expected) in &items {
+        readback(path, &mut buffer, &sha, expected);
+    }
+    items.len()
+}
+struct Readback {
+    pending: Option<std::thread::JoinHandle<usize>>,
+    items: Batch,
+    bytes: usize,
+    verified: usize,
+    parallel: bool,
+}
+impl Readback {
+    fn wait(&mut self) {
+        if let Some(job) = self.pending.take() {
+            self.verified += job.join().unwrap();
+        }
+    }
+    fn push(&mut self, path: String, expected: Vec<u8>, len: usize) {
+        self.items.push((path, expected));
+        self.bytes += len;
+        if self.items.len() >= 256 || self.bytes >= 64 * 1024 * 1024 {
+            self.wait();
+            let group = std::mem::take(&mut self.items);
+            if self.parallel {
+                self.pending = Some(std::thread::spawn(move || verify_batch(group)));
+            } else {
+                self.verified += verify_batch(group);
+            }
+            self.bytes = 0;
+        }
+    }
+    fn finish(mut self) -> usize {
+        self.wait();
+        self.verified + verify_batch(self.items)
+    }
+}
+fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) -> usize {
     let root = format!("{dest}/{name}");
     let mut p = Plan {
         bytes: fs::read(format!("{plans}/{name}.plan")).unwrap(),
@@ -206,6 +268,7 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
         packed,
         decoder: Decoder(unsafe { ZSTD_createDCtx() }),
         dict,
+        packed_buf: Vec::new(),
         frame: Vec::new(),
         start: 0,
         offset: 0,
@@ -217,7 +280,15 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
     };
     assert!(!s.decoder.0.is_null());
     fs::create_dir(&root).unwrap();
-    let mut buf = vec![0u8; 262144];
+    let mut buf = vec![0u8; 1024 * 1024];
+    let mut cache = Vec::new();
+    let mut checks = Readback {
+        pending: None,
+        items: Vec::new(),
+        bytes: 0,
+        verified: 0,
+        parallel,
+    };
     let digest = Sha::new();
     let mut parent = String::new();
     let mut files = 0usize;
@@ -229,6 +300,7 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
         let copies = p.num();
         assert!(directory <= 1 && copies > 0);
         let expected = p.take(32).to_vec();
+        cache.clear();
         let mut first = String::new();
         for i in 0..copies {
             let key = String::from_utf8(p.block()).unwrap();
@@ -255,21 +327,29 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
             }
             let mut file = File::create_new(&path).unwrap();
             if i == 0 {
-                s.write(&mut p, pos, len, &mut file, &digest);
-                digest.check(&expected);
-                first = path.clone();
+                s.write(&mut p, pos, len, &mut file, &digest, &mut cache);
+                digest.check(&expected, "reconstruction", &path);
+                if len <= SMALL {
+                    file.write_all(&cache).unwrap();
+                } else if copies > 1 {
+                    first = path.clone();
+                }
             } else {
-                let mut src = File::open(&first).unwrap();
-                loop {
-                    let n = src.read(&mut buf).unwrap();
-                    if n == 0 {
-                        break;
+                if len <= SMALL {
+                    file.write_all(&cache).unwrap();
+                } else {
+                    let mut src = File::open(&first).unwrap();
+                    loop {
+                        let n = src.read(&mut buf).unwrap();
+                        if n == 0 {
+                            break;
+                        }
+                        file.write_all(&buf[..n]).unwrap();
                     }
-                    file.write_all(&buf[..n]).unwrap();
                 }
             }
             file.close().unwrap();
-            readback(&path, &mut buf, &digest, &expected);
+            checks.push(path, expected.clone(), len);
             files += 1;
         }
     }
@@ -278,14 +358,21 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str) -> usize {
         s.next(&mut p);
     }
     assert!(s.offset == total);
-    s.archive.check(&physical);
+    s.archive.check(&physical, "archive", name);
+    assert_eq!(files, checks.finish());
     println!("Rattle {name}: {files} verified");
     files
 }
-fn worker(id: usize, args: &[String]) -> usize {
-    let mut files = 0usize;
-    let mut i = id;
-    while i < 19 {
+use std::sync::atomic::{AtomicUsize, Ordering};
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+struct Job {
+    name: String,
+    source: usize,
+    weight: u64,
+}
+fn schedule(args: &[String]) -> Vec<Job> {
+    let mut jobs: Vec<Job> = Vec::new();
+    for i in 0..19 {
         let name = if i == 18 {
             "SALVO2.wsg".to_string()
         } else if i == 17 {
@@ -295,22 +382,69 @@ fn worker(id: usize, args: &[String]) -> usize {
         } else {
             format!("part{i}.wsg")
         };
-        files += extract(
-            &name,
-            &args[if i == 18 { 3 } else { 2 }],
-            &args[1],
-            &args[4],
+        let source = if i == 18 { 3 } else { 2 };
+        let dir = &args[source];
+        let plans = &args[1];
+        // Plan size approximates file count and metadata work.
+        let weight = fs::metadata(format!("{dir}/{name}")).unwrap().len()
+            + 4096 * fs::metadata(format!("{plans}/{name}.plan")).unwrap().len();
+        let mut j = jobs.len();
+        jobs.push(Job {
+            name,
+            source,
+            weight,
+        });
+        while j > 0 && jobs[j].weight > jobs[j - 1].weight {
+            jobs.swap(j, j - 1);
+            j -= 1;
+        }
+    }
+    jobs
+}
+fn execute(n: usize, args: &[String], jobs: &[Job], parallel: bool) -> usize {
+    if n > 1 {
+        let (a, b) = std::thread::join(
+            || execute(n / 2, args, jobs, parallel),
+            || execute(n - n / 2, args, jobs, parallel),
         );
-        i += 2;
+        return a + b;
+    }
+    let mut files = 0usize;
+    loop {
+        let index = NEXT.fetch_add(1, Ordering::Relaxed);
+        if index >= jobs.len() {
+            break;
+        }
+        let job = &jobs[index];
+        files += extract(&job.name, &args[job.source], &args[1], &args[4], parallel);
     }
     files
+}
+fn memory_gib() -> usize {
+    if let Ok(text) = fs::read_to_string("/proc/meminfo") {
+        for line in text.lines() {
+            if line.starts_with("MemAvailable:") {
+                if let Some(kb) = line.split_whitespace().nth(1) {
+                    return kb.parse::<usize>().unwrap_or(0) / 1048576;
+                }
+            }
+        }
+    }
+    0
 }
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::try_args().unwrap().collect();
     assert!(args.len() == 5, "expected PLANS BASE SALVO NEW_DEST");
+    let jobs = schedule(&args);
+    let cpu = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
+    let mem = memory_gib();
+    let n = (cpu / 2).min(mem / 2).clamp(1, 6);
+    let parallel = cpu >= 2 && mem >= 2;
+    println!("Rattle: {n} archive workers, parallel readback={parallel}, {cpu} CPUs, {mem} GiB available");
     fs::create_dir(&args[4]).unwrap();
-    let (a, b) = std::thread::join(|| worker(0, &args), || worker(1, &args));
-    let total = a + b;
+    let total = execute(n, &args, &jobs, parallel);
     println!("Native total: {total} files verified");
     assert!(total > 0);
     ExitCode::SUCCESS

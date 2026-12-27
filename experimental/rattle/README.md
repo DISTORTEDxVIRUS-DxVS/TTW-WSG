@@ -2,6 +2,8 @@
 
 [Phase 3 native Linux extraction, benchmark and reproduction steps](native3/README.md)
 
+[Phase 4 optimizations and comparison with Windows Rust v2.7.0](native3/Phase4.md)
+
 The Windows installer remains at the repository root. This directory contains an isolated prototype for the v2.7.0 archive format. Use only trusted manifests and private archive sets. No game installation, extraction to disk, save access or archive conversion is required.
 
 ## Run the compatibility tests
