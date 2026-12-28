@@ -1,6 +1,6 @@
 # Native extraction benchmark
 
-See [Phase 5 results and integrity warning](Phase5.md) for the current implementation and [Phase 4](Phase4.md) for the previous measurements. The two-worker design and single pair below describe Phase 3 at commit `8af7f41`. The build and baseline commands also work with Phase 5.
+See [Phase 6 diagnostics and Windows readback](Phase6.md) for the current implementation. The [Phase 5 incident](Phase5.md) remains unresolved. The two-worker design and single pair below describe Phase 3 at commit `8af7f41`. The build and baseline commands also work with Phase 6.
 
 The self-hosted Rattle compiler builds a Linux x86-64 executable. Two Rattle workers own separate decompression and hash contexts. Each reads one archive at a time, checks compressed frames, reconstructs files across frame boundaries, exclusively creates output files, materializes duplicate copies and reads each file back for SHA-256 verification. Rattle also checks the full physical archive digest. Rattle calls libzstd for dictionary and standard decompression and OpenSSL EVP for SHA-256 through the C ABI. The kind 2 copy decoder is in frames.rt.
 

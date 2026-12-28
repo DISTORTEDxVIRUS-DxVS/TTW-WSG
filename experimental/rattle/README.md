@@ -6,6 +6,8 @@
 
 [Phase 5 Windows drive results and reconstruction failure investigation](native3/Phase5.md)
 
+[Phase 6 decoded frame checks, Windows readback and benchmark results](native3/Phase6.md)
+
 The Windows installer remains at the repository root. This directory contains an isolated prototype for the v2.7.0 archive format. Use only trusted manifests and private archive sets. No game installation, extraction to disk, save access or archive conversion is required.
 
 ## Run the compatibility tests

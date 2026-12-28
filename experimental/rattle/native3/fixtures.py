@@ -43,12 +43,24 @@ def make(root, name, bad=None):
     (root/name).write_bytes(packed if bad!="frame" else packed[::-1])
     (root/(name+".plan")).write_bytes(plan)
 
+names = [f"part{i:02}.wsg" for i in range(17)] + ["TTW.wsg","SALVO2.wsg"]
+if sys.argv[1]=="--emit":
+    root=Path(sys.argv[2])
+    root.mkdir()
+    for name in names:
+        make(root,name)
+        (root/(name+".frames")).write_bytes(digest(b"__ab")+digest(b"cdef"))
+    sys.exit(0)
 exe = Path(sys.argv[1]).resolve()
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
-    names = [f"part{i:02}.wsg" for i in range(17)] + ["TTW.wsg","SALVO2.wsg"]
     for name in names:
         make(root,name)
+        (root/(name+".frames")).write_bytes(digest(b"__ab")+digest(b"cdef"))
+    (root/(names[0]+".frames")).write_bytes(bytes(64))
+    failed=run([exe,root,root,root,root/"decoded",root],cwd=root,capture_output=True,timeout=30)
+    assert failed.returncode!=0 and b"Decoded frame mismatch" in failed.stderr,failed.stderr
+    print("PASS: incorrect decoded frame rejected")
     def launch(dest):
         return run([exe,root,root,root,root/dest],cwd=root,capture_output=True,timeout=30)
     result=launch("ok")

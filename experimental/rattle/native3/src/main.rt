@@ -96,6 +96,8 @@ impl Plan {
 }
 struct Stream {
     name: String,
+    decoded_hashes: Vec<u8>,
+    frame_number: usize,
     packed: File,
     decoder: Decoder,
     dict: Vec<u8>,
@@ -137,12 +139,14 @@ impl Stream {
         self.packed.read_exact(&mut b).unwrap();
         self.compressed.add(&b);
         let name = &self.name;
+        let packed_expected = p.take(32);
         self.compressed.check(
-            p.take(32),
+            packed_expected,
             "frame",
             &format!("{name} offset {off} ({size} bytes)"),
         );
         self.archive.add(&b);
+        let packed_digest = packed_expected.to_vec();
         self.index = p.pos;
         p.pos = save;
         let mut out = std::mem::take(&mut self.frame);
@@ -167,6 +171,21 @@ impl Stream {
             assert!(n == raw);
             out
         };
+        if !self.decoded_hashes.is_empty() {
+            let number = self.frame_number;
+            let wanted = &self.decoded_hashes[32 * number..32 * number + 32];
+            self.compressed.add(&self.frame);
+            let got = self.compressed.finish();
+            if &got[..] != wanted {
+                let again = Sha::new();
+                again.add(&self.packed_buf);
+                let packed_ok = &again.finish()[..] == &packed_digest[..];
+                again.add(&self.frame);
+                let second = again.finish();
+                panic!("Decoded frame mismatch {name} #{number} at {off}: packed still valid={packed_ok}, expected {wanted:?}, got {got:?}, reread {second:?}");
+            }
+        }
+        self.frame_number += 1;
         self.start = start;
         self.offset += size;
         self.remaining -= 1;
@@ -270,7 +289,15 @@ impl Readback {
         self.verified + verify_batch(self.items)
     }
 }
-fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) -> usize {
+fn extract(
+    name: &str,
+    source: &str,
+    plans: &str,
+    dest: &str,
+    parallel: bool,
+    hashes: &str,
+    host: bool,
+) -> usize {
     let root = format!("{dest}/{name}");
     let mut p = Plan {
         bytes: fs::read(format!("{plans}/{name}.plan")).unwrap(),
@@ -284,10 +311,19 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
     let index = p.pos;
     assert!(count > 0 && count <= 1000000);
     p.take(count * 72);
+    let decoded_hashes = if hashes.is_empty() {
+        Vec::new()
+    } else {
+        let data = fs::read(format!("{hashes}/{name}.frames")).unwrap();
+        assert_eq!(data.len(), count * 32);
+        data
+    };
     let packed = File::open(format!("{source}/{name}")).unwrap();
     assert!(packed.metadata().unwrap().len() == total as u64);
     let mut s = Stream {
         name: name.to_string(),
+        decoded_hashes,
+        frame_number: 0,
         packed,
         decoder: Decoder(unsafe { ZSTD_createDCtx() }),
         dict,
@@ -315,6 +351,8 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
     let digest = Sha::new();
     let mut parents = std::collections::HashSet::new();
     let mut files = 0usize;
+    let mut announced = 0usize;
+    let mut batch_bytes = 0usize;
     let groups = p.num();
     for _ in 0..groups {
         let pos = p.num();
@@ -372,8 +410,17 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
                 }
             }
             file.close().unwrap();
-            checks.push(path, expected.clone(), len);
             files += 1;
+            if host {
+                batch_bytes += len;
+                if files - announced >= 128 || batch_bytes >= 64 * 1024 * 1024 {
+                    println!("CLOSED {name} {files}");
+                    announced = files;
+                    batch_bytes = 0;
+                }
+            } else {
+                checks.push(path, expected.clone(), len);
+            }
         }
     }
     assert!(p.pos == p.bytes.len());
@@ -382,8 +429,15 @@ fn extract(name: &str, source: &str, plans: &str, dest: &str, parallel: bool) ->
     }
     assert!(s.offset == total);
     s.archive.check(&physical, "archive", name);
-    assert_eq!(files, checks.finish());
-    println!("Rattle {name}: {files} verified");
+    if host {
+        if files != announced {
+            println!("CLOSED {name} {files}");
+        }
+        println!("STAGED {name} {files}");
+    } else {
+        assert_eq!(files, checks.finish());
+        println!("Rattle {name}: {files} verified");
+    }
     files
 }
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -439,7 +493,16 @@ fn execute(n: usize, args: &[String], jobs: &[Job], parallel: bool) -> usize {
             break;
         }
         let job = &jobs[index];
-        files += extract(&job.name, &args[job.source], &args[1], &args[4], parallel);
+        let hashes = if args.len() > 5 { args[5].as_str() } else { "" };
+        files += extract(
+            &job.name,
+            &args[job.source],
+            &args[1],
+            &args[4],
+            parallel,
+            hashes,
+            args.len() == 7,
+        );
     }
     files
 }
@@ -457,7 +520,12 @@ fn memory_gib() -> usize {
 }
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::try_args().unwrap().collect();
-    assert!(args.len() == 5, "expected PLANS BASE SALVO NEW_DEST");
+    assert!(
+        args.len() == 5
+            || (args.len() == 6 && !args[5].is_empty())
+            || (args.len() == 7 && !args[5].is_empty() && args[6] == "--windows-readback"),
+        "expected PLANS BASE SALVO NEW_DEST [FRAME_HASHES [--windows-readback]]"
+    );
     let jobs = schedule(&args);
     let cpu = std::thread::available_parallelism()
         .map(|n| n.get())
@@ -465,10 +533,15 @@ fn main() -> ExitCode {
     let mem = memory_gib();
     let n = (cpu / 2).min(mem / 2).clamp(1, 6);
     let parallel = cpu >= 2 && mem >= 2;
-    println!("Rattle: {n} archive workers, parallel readback={parallel}, {cpu} CPUs, {mem} GiB available");
+    let host = args.len() == 7;
+    println!("Rattle: {n} archive workers, parallel readback={parallel}, Windows host={host}, {cpu} CPUs, {mem} GiB available");
     fs::create_dir(&args[4]).unwrap();
     let total = execute(n, &args, &jobs, parallel);
-    println!("Native total: {total} files verified");
+    if host {
+        println!("PENDING {total}");
+    } else {
+        println!("Native total: {total} files verified");
+    }
     assert!(total > 0);
     ExitCode::SUCCESS
 }
