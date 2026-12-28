@@ -6,6 +6,9 @@ mod maintenance;
 mod pixels;
 mod stats;
 mod variant;
+mod update_paths;
+#[cfg(test)]
+mod refresh_tests;
 
 mod perf;
 mod pipeline;
@@ -32,7 +35,7 @@ use std::{
 const DATA: &str = include_str!("../assets/data.txt");
 const ROOT: &str = include_str!("../assets/root.txt");
 const TTW: &str = "TTW.wsg";
-const PROFILE: &str = r"profiles\TTW 3.4 - WSG Phase 2 Six Extra Mods Test";
+const PROFILE: &str = r"profiles\WSG Extras";
 type Table = BTreeMap<String, String>;
 static STOP: AtomicBool = AtomicBool::new(false);
 static DONE: AtomicU64 = AtomicU64::new(0);
@@ -110,8 +113,10 @@ fn packages() -> Vec<(String, String)> {
         .enumerate()
         .map(|(i, s)| (format!("part{i:02}.wsg"), s.trim().to_owned()))
         .collect();
+    v.push((variant::WSG_UPDATE.into(), variant::update_id(false).into()));
     if variant::enabled() {
         v.push((variant::PACK.into(), variant::id().into()));
+        v.push((variant::SALVO_UPDATE.into(), variant::update_id(true).into()));
     }
     v.push((TTW.into(), include_str!("../assets/ttw.sha").trim().into()));
     v
@@ -287,7 +292,7 @@ fn display_settings(stage: &Path, profile: &str, mode: &str, window: bool) -> Re
             .filter(|(k, _)| k.trim().eq_ignore_ascii_case("sD3DDevice"))
             .map(|(_, v)| v)
     });
-    for file in ["fallout.ini", "falloutprefs.ini"] {
+    for file in ["fallout.ini", "falloutprefs.ini", "falloutcustom.ini"] {
         let p = stage.join(profile).join(file);
         let raw = read(p.clone())?;
         let mut out = String::new();
@@ -1077,7 +1082,7 @@ fn execute(
             .read_dir()?
             .filter(|e| e.as_ref().is_ok_and(|x| x.path().is_dir()))
             .count()
-            == 621 + if variant::enabled() { variant::FOLDERS } else { 0 }
+            == 623 + if variant::enabled() { variant::FOLDERS + 2 } else { 0 }
             && ms.join("ModOrganizer.exe").is_file(),
         "Incomplete MO2"
     );
@@ -1106,6 +1111,7 @@ fn execute(
         variant::check(&ms)?;
         fs::write(ms.join(".wsg-maintenance/salvo2"), variant::id())?;
     }
+    fs::write(ms.join(".wsg-maintenance/release"), env!("CARGO_PKG_VERSION"))?;
     service::snapshot(&ms)?;
     fs::write(ms.join("WSG-deployment.txt"), game.to_str().unwrap())?;
     if STOP.load(Relaxed) {
@@ -1215,7 +1221,7 @@ mod tests {
     }
     #[test]
     fn manifest() {
-        assert_eq!(packages().len(), 18);
+        assert_eq!(packages().len(), 19);
         assert_eq!(expected().len(), 575);
         assert_eq!(
             expected()

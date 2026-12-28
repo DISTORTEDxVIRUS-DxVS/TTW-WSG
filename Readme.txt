@@ -1,4 +1,4 @@
-TTW WSG 2.7.0   |   Offline setup   |   Windows x64
+TTW WSG 2.8.0   |   Offline setup   |   Windows x64
 
 Keep this private backup with your own licensed games and DLC.
 Run TTW-WSG.exe as your normal Windows user. No Rust installation needed.
@@ -11,7 +11,11 @@ SHA-256 before applying PC-specific configuration changes.
 Compression reduces the offline package size only. The installed game
 and MO2 require the same space as before.
 
-For both profiles select SALVO 2 and keep SALVO2.wsg beside Setup.
+Keep WSG280.wsg beside Setup for either choice. Original WSG installs
+WSG Extras. SALVO 2 adds WSG Extras (Salvo 2) and selects it by default.
+For both profiles keep SALVO280.wsg beside Setup. Keep SALVO2.wsg beside
+Setup, in the base archive folder or in a sibling TTW WSG v2.7.0 folder.
+Use new destinations. Earlier installations retain their own installers.
 Choose Windowed for OneTweak borderless mode. Close MO2 before switching
 profiles. Select the profile in Setup and use Open MO2 or Shortcut.
 
@@ -67,15 +71,16 @@ a sibling MO2.backup-<timestamp> folder and verifies the copies.
 Global saves are outside this backup. Allow room for saves and originals.
 Health checks paths, key files and settings without a full integrity scan.
 
-Repair Mods hashes 201,689 installed mod files and extracts replacements
-for missing or changed files from affected parts. Extra files remain.
+Repair Mods hashes 202,026 mod files for WSG or 203,839 for both profiles.
+It restores missing or changed files and the packaged load-order timestamps.
+Extra files remain.
 Reset Config restores the installation snapshot of ModOrganizer.ini,
-three plugin JSON files and the profile's fallout.ini, falloutprefs.ini
-and settings.ini. These two actions require a 2.7.0 installation.
+three plugin JSON files and each profile's fallout.ini, falloutprefs.ini, falloutcustom.ini
+and settings.ini. These two actions require a 2.8.0 installation.
 Both can undo intentional changes. Replaced originals are backed up.
 
 Full Repair checks the 575 TTW Data files and 15 runtime files against
-the install manifest. Use the matching 2.7.0 folders and original clean
+the install manifest. Use the matching 2.8.0 folders and original clean
 game. Damaged Data requires TTW.wsg and its index.
 Only affected files are replaced. Original damaged files are retained
 in a sibling repair folder. Allow up to 25 GiB for recovery.

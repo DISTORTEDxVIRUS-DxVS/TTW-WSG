@@ -7,11 +7,11 @@ fn configs() -> Vec<String> {
         r"plugins\data\profiles\MO2__Default\mods.json".into(),
         r"plugins\data\mo2_improved_fomod.json".into(),
     ];
-    for k in ["fallout.ini", "falloutprefs.ini", "settings.ini"] {
+    for k in ["fallout.ini", "falloutprefs.ini", "falloutcustom.ini", "settings.ini"] {
         v.push(format!(r"{PROFILE}\{k}"))
     }
     if variant::enabled() {
-        for k in ["fallout.ini", "falloutprefs.ini", "settings.ini"] {
+        for k in ["fallout.ini", "falloutprefs.ini", "falloutcustom.ini", "settings.ini"] {
             v.push(format!(r"{}\{k}", variant::ALT));
         }
     }
@@ -200,7 +200,7 @@ pub fn restore(
         let n = policy.limit(perf::solid(win::disk(mo)));
         let pool = rayon::ThreadPoolBuilder::new().num_threads(n).build()?;
         TOTAL.store(
-            91619486748 + if variant::enabled() { variant::BYTES } else { 0 },
+            91619486748 + 133166310 + if variant::enabled() { variant::BYTES + 121637053 } else { 0 },
             Relaxed,
         );
         let mut count = 0;
@@ -210,6 +210,7 @@ pub fn restore(
             }
             report(format!("Checking installed mods • {archive} • {n} threads"));
             let table: Table = serde_json::from_slice(&fs::read(root.join(&h))?)?;
+            let stamps=indexed::ordered_plugins(&variant::archive(bundle,&archive),&h)?;
             count += table.len();
             let rows = table.iter().collect::<Vec<_>>();
             let found = pool.install(|| {
@@ -220,7 +221,7 @@ pub fn restore(
                             "Invalid mod record"
                         );
                         let p = mo.join(k);
-                        let diff = different(&p, v)?;
+                        let diff = different(&p, v)? || stamps.get(k).is_some_and(|s|!indexed::time_matches(&p,*s));
                         DONE.fetch_add(p.metadata().map(|m| m.len()).unwrap_or(0), Relaxed);
                         Ok(diff.then(|| (k.clone(), v.clone())))
                     })

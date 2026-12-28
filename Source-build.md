@@ -1,4 +1,4 @@
-# TTW WSG 2.7.0
+# TTW WSG 2.8.0
 
 Extract the entire ZIP to a writable folder. Double-click Build.cmd to test and build TTW-WSG.exe next to Index. Ensure Cargo is on PATH. For a manual build use the following instructions. Use Windows x64, Rust stable MSVC, Visual Studio C++ build tools and Windows SDK with rc.exe. Open PowerShell in an x64 Developer Shell at the extracted project root. Cargo needs internet for missing dependencies on the first build. The installer runs offline.
 
@@ -28,4 +28,4 @@ Check each exit code before continuing. To adopt regenerated packages, adjust $o
 
 ## SALVO 2
 
-The matching SALVO index, hashes and counts are included in source. Keep the private SALVO2.wsg beside Setup for dual-profile installs. See [the packaging and validation notes](docs/Development-270.md).
+The source includes matching indexes and hashes. Keep WSG280.wsg beside Setup. Dual-profile installs also require SALVO280.wsg and the original SALVO2.wsg from v2.7.0. See [the packaging and validation notes](docs/Development-280.md).

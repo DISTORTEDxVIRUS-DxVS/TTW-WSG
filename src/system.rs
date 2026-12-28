@@ -81,9 +81,9 @@ pub fn shortcut(mo: &Path, alt: bool) -> Result<()> {
         .env(
             "WSG_LINK",
             if alt {
-                "TTW WSG 2.7.0 SALVO 2.lnk"
+                "TTW WSG 2.8.0 SALVO 2.lnk"
             } else {
-                "TTW WSG 2.7.0.lnk"
+                "TTW WSG 2.8.0.lnk"
             },
         )
         .env("WSG_PROFILE", variant::name(alt))
@@ -139,7 +139,7 @@ pub fn history_key(paths: &[String; 4], mode: Mode, cache: bool) -> String {
     )
 }
 pub fn median(key: &str) -> Option<u64> {
-    let path = log_dir().join("times-270.tsv");
+    let path = log_dir().join("times-280.tsv");
     if fs::metadata(&path).ok()?.len() > 1024 * 1024 {
         return None;
     }
@@ -201,7 +201,7 @@ pub fn run(
         "Verify files",
     ][action as usize];
     write(&format!(
-        "2.7.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
+        "2.8.0 {name} {policy:?} {mode} windowed={window} cache={ssd}\n{paths:?}"
     ));
     for counter in [
         &engine::EXTRACTED,
@@ -231,7 +231,7 @@ pub fn run(
             if let Ok(mut t) = OpenOptions::new()
                 .append(true)
                 .create(true)
-                .open(dir.join("times-270.tsv"))
+                .open(dir.join("times-280.tsv"))
             {
                 let _ = writeln!(t, "{key}\t{}", start.elapsed().as_secs());
             }

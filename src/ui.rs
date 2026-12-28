@@ -28,7 +28,7 @@ component Location inherits VerticalLayout{
  }
 }
 export component AppWindow inherits Window{ in property<image> background-art;
- title:"TTW WSG   /   Offline Setup   •   2.7.0";
+ title:"TTW WSG   /   Offline Setup   •   2.8.0";
  background:#1d211f;preferred-width:960px;preferred-height:824px;min-width:870px;min-height:660px;
  in property<string> resource-info;
 in property<string> file-info;
@@ -62,7 +62,7 @@ in-out property<string> source;
  Rectangle{vertical-stretch:1;}
  Text{text:"TTW";font-size:50px;font-weight:900;color:#ffcb79;}
  Text{text:"WSG";font-size:50px;font-weight:900;color:#ffcb79;}
- Text{text:"OFFLINE    /    2.7.0";font-size:13px;color:#ffdfa2;font-weight:700;}
+ Text{text:"OFFLINE    /    2.8.0";font-size:13px;color:#ffdfa2;font-weight:700;}
  }}
  VerticalLayout{padding:14px;spacing:5px;horizontal-stretch:4;
  HorizontalLayout{spacing:7px;

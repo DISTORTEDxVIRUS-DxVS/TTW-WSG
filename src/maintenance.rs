@@ -135,7 +135,12 @@ pub fn audit(
                 indexed::load(&variant::archive(bundle, &n), &h)?.groups
             {
                 if !dir {
-                    for (k, _) in paths {
+                    for (k, t) in paths {
+                        if n==variant::WSG_UPDATE || n==variant::SALVO_UPDATE {
+                            if let Some(stamp)=t {
+                                ensure!(indexed::time_matches(&mo.join(&k),stamp),"Plugin timestamp changed: {k}. Run mod repair.");
+                            }
+                        }
                         files.insert(k.clone(), settings.get(&k).unwrap_or(&sha).clone());
                     }
                 }
@@ -198,7 +203,7 @@ fn snapshot(p: &Path, base: &Path, t: &mut Table) -> Result<()> {
     Ok(())
 }
 pub fn retain(mo: &Path, latest: &Path) -> Result<()> {
-    let marker = format!("TTW WSG 2.7.0\n{}", mo.display());
+    let marker = format!("TTW WSG 2.8.0\n{}", mo.display());
     fs::write(latest.join(".wsg-managed"), &marker)?;
     let prefix = format!("{}.backup-", mo.file_name().unwrap().to_string_lossy());
     let mut dirs = vec![];

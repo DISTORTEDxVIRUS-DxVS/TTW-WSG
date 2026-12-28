@@ -47,6 +47,7 @@ impl Plan {
         })
     }
     pub fn check(&self, base: &Path, pool: &ThreadPool, progress: bool) -> Result<Table> {
+        let stamps=indexed::ordered_plugins(&self.file,&self.id)?;
         let bad: Result<Vec<_>> = pool.install(|| {
             self.files
                 .par_iter()
@@ -54,7 +55,8 @@ impl Plan {
                     ensure!(!STOP.load(Relaxed), "Paused");
                     let p = base.join(k);
                     let result = digest_len(&p);
-                    let ok = result.as_ref().is_ok_and(|(v, _)| v == h);
+                    let ok = result.as_ref().is_ok_and(|(v, _)| v == h)
+                        && stamps.get(k).is_none_or(|s| indexed::time_matches(&p,*s));
                     ensure!(!STOP.load(Relaxed), "Paused");
                     if progress {
                         CHECKED.fetch_add(1, Relaxed);
@@ -208,6 +210,7 @@ mod tests {
 fn archive_roundtrip() -> Result<()> {
     let source = PathBuf::from(std::env::var("WSG_ARCHIVES")?);
     let extra = std::env::var_os("WSG_TEST_SALVO").map(PathBuf::from);
+    let refresh = std::env::var_os("WSG_REFRESH").map(PathBuf::from);
     let scratch = std::env::temp_dir().join(format!("roundtrip-{}", std::process::id()));
     fs::create_dir(&scratch)?;
     let mut seen = HashSet::new();
@@ -216,19 +219,25 @@ fn archive_roundtrip() -> Result<()> {
     let mut archives = packages();
     if extra.is_some() {
         archives.insert(archives.len()-1, (variant::PACK.into(),variant::id().into()));
+        archives.insert(archives.len()-1, (variant::SALVO_UPDATE.into(),variant::update_id(true).into()));
     }
     for (name, id) in archives {
         if name == TTW {
             seen.clear()
         }
-        let dir = if name == variant::PACK { extra.as_ref().unwrap() } else { &source };
+        let supplement=matches!(name.as_str(),variant::WSG_UPDATE|variant::SALVO_UPDATE);
+        let dir = if supplement {
+            refresh.as_ref().unwrap_or(&source)
+        } else if name==variant::PACK {
+            extra.as_ref().unwrap()
+        } else { &source };
         let mut p = Plan::read(dir.join(&name), &id, &mut seen)?;
         files += p.files.len();
         let idx = indexed::load(&p.file, &id)?;
         let sample = idx
             .groups
             .iter()
-            .filter(|g| !g.3 && g.1 > 0)
+            .filter(|g| !g.3 && g.1 > 0 && (!supplement || g.4[0].1.is_some()))
             .min_by_key(|g| g.1)
             .context("No nonempty file")?;
         p.bytes = sample.1;
@@ -241,9 +250,17 @@ fn archive_roundtrip() -> Result<()> {
         ensure!(p.check(&scratch, &pool, false)?.len() == 1);
         p.verify(&scratch, &pool, false, &|s| println!("{s}"))?;
         ensure!(p.check(&scratch, &pool, false)?.is_empty());
+        if supplement {
+            let f=OpenOptions::new().write(true).open(&target)?;
+            f.set_modified(std::time::SystemTime::now())?;
+            drop(f);
+            ensure!(p.check(&scratch, &pool, false)?.len()==1);
+            p.verify(&scratch, &pool, false, &|s| println!("{s}"))?;
+            ensure!(p.check(&scratch, &pool, false)?.is_empty());
+        }
         fs::remove_file(target)?;
     }
-    assert_eq!(files, 204973 + if extra.is_some() { variant::FILES + 13 } else { 0 });
+    assert_eq!(files, 205310 + if extra.is_some() { variant::FILES + 171 + 13 } else { 0 });
     fs::remove_dir_all(scratch)?;
     Ok(())
 }
