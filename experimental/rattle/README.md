@@ -8,6 +8,8 @@
 
 [Phase 6 decoded frame checks, Windows readback and benchmark results](native3/Phase6.md)
 
+[Phase 7 adaptive write pacing, SSD recovery and controlled comparison](native3/Phase7.md)
+
 The Windows installer remains at the repository root. This directory contains an isolated prototype for the v2.7.0 archive format. Use only trusted manifests and private archive sets. No game installation, extraction to disk, save access or archive conversion is required.
 
 ## Run the compatibility tests

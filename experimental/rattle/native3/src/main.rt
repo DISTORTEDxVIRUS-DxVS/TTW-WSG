@@ -94,6 +94,87 @@ impl Plan {
         self.take(n).to_vec()
     }
 }
+use std::time::{Duration, Instant};
+// Microsecond slots share one origin and budget across all archive workers.
+static NEXT_SLOT: AtomicUsize = AtomicUsize::new(0);
+struct Pacer {
+    origin: Instant,
+    path: String,
+    refresh: usize,
+    heartbeat: usize,
+    last_change: usize,
+    rate: usize,
+    charge: usize,
+}
+impl Pacer {
+    fn new(origin: Instant, path: &str) -> Self {
+        Pacer {
+            origin,
+            path: path.to_string(),
+            refresh: 0,
+            heartbeat: 0,
+            last_change: 0,
+            rate: 64,
+            charge: 0,
+        }
+    }
+    fn reserve(&mut self, size: usize) {
+        if self.path.is_empty() {
+            return;
+        }
+        self.charge += size;
+        if self.charge < 262144 {
+            return;
+        }
+        let now = self.origin.elapsed().as_micros() as usize;
+        if now >= self.refresh {
+            self.refresh = now + 1000000;
+            self.rate = self.rate.min(64);
+            if let Ok(text) = fs::read_to_string(&self.path) {
+                let mut fields = text.split_whitespace();
+                let tick = fields.next().unwrap_or("").parse::<usize>().unwrap_or(0);
+                let rate = fields.next().unwrap_or("").parse::<usize>().unwrap_or(0);
+                if tick > self.heartbeat {
+                    self.heartbeat = tick;
+                    self.last_change = now;
+                }
+                if tick > 0
+                    && tick == self.heartbeat
+                    && now - self.last_change < 10000000
+                    && rate >= 48
+                    && rate <= 320
+                {
+                    self.rate = rate;
+                }
+            }
+        }
+        let cost = self.charge * 1000000 / (self.rate * 1048576);
+        self.charge = 0;
+        loop {
+            let prior = NEXT_SLOT.load(Ordering::Relaxed);
+            let at = prior.max(now);
+            if NEXT_SLOT
+                .compare_exchange(prior, at + cost, Ordering::Relaxed, Ordering::Relaxed)
+                .is_ok()
+            {
+                if at > now {
+                    std::thread::sleep(Duration::from_micros((at - now) as u64));
+                }
+                break;
+            }
+        }
+    }
+    fn write(&mut self, file: &mut File, bytes: &[u8]) {
+        if self.path.is_empty() {
+            file.write_all(bytes).unwrap();
+            return;
+        }
+        for chunk in bytes.chunks(2097152) {
+            self.reserve(chunk.len());
+            file.write_all(chunk).unwrap();
+        }
+    }
+}
 struct Stream {
     name: String,
     decoded_hashes: Vec<u8>,
@@ -199,6 +280,7 @@ impl Stream {
         digest: &Sha,
         cache: &mut Vec<u8>,
         buffered: bool,
+        pacer: &mut Pacer,
     ) {
         let mut done = 0usize;
         while done < len {
@@ -219,7 +301,7 @@ impl Stream {
             if buffered {
                 cache.extend_from_slice(part);
             } else {
-                file.write_all(part).unwrap();
+                pacer.write(file, part);
             }
             done += n as usize;
         }
@@ -297,6 +379,7 @@ fn extract(
     parallel: bool,
     hashes: &str,
     host: bool,
+    pacer: &mut Pacer,
 ) -> usize {
     let root = format!("{dest}/{name}");
     let mut p = Plan {
@@ -386,18 +469,21 @@ fn extract(
             if parents.insert(dir.to_string()) {
                 fs::create_dir_all(dir).unwrap();
             }
+            pacer.reserve(8192);
             let mut file = File::create_new(&path).unwrap();
             if i == 0 {
-                s.write(&mut p, pos, len, &mut file, &digest, &mut cache, buffered);
+                s.write(
+                    &mut p, pos, len, &mut file, &digest, &mut cache, buffered, pacer,
+                );
                 digest.check(&expected, "reconstruction", &path);
                 if buffered {
-                    file.write_all(&cache).unwrap();
+                    pacer.write(&mut file, &cache);
                 } else if copies > 1 {
                     first = path.clone();
                 }
             } else {
                 if buffered {
-                    file.write_all(&cache).unwrap();
+                    pacer.write(&mut file, &cache);
                 } else {
                     let mut src = File::open(&first).unwrap();
                     loop {
@@ -405,7 +491,7 @@ fn extract(
                         if n == 0 {
                             break;
                         }
-                        file.write_all(&buf[..n]).unwrap();
+                        pacer.write(&mut file, &buf[..n]);
                     }
                 }
             }
@@ -478,15 +564,21 @@ fn schedule(args: &[String]) -> Vec<Job> {
     }
     jobs
 }
-fn execute(n: usize, args: &[String], jobs: &[Job], parallel: bool) -> usize {
+fn execute(n: usize, args: &[String], jobs: &[Job], parallel: bool, origin: Instant) -> usize {
     if n > 1 {
         let (a, b) = std::thread::join(
-            || execute(n / 2, args, jobs, parallel),
-            || execute(n - n / 2, args, jobs, parallel),
+            || execute(n / 2, args, jobs, parallel, origin),
+            || execute(n - n / 2, args, jobs, parallel, origin),
         );
         return a + b;
     }
     let mut files = 0usize;
+    let control = if args.len() == 8 {
+        args[7].as_str()
+    } else {
+        ""
+    };
+    let mut pacer = Pacer::new(origin, control);
     loop {
         let index = NEXT.fetch_add(1, Ordering::Relaxed);
         if index >= jobs.len() {
@@ -501,7 +593,8 @@ fn execute(n: usize, args: &[String], jobs: &[Job], parallel: bool) -> usize {
             &args[4],
             parallel,
             hashes,
-            args.len() == 7,
+            args.len() >= 7,
+            &mut pacer,
         );
     }
     files
@@ -523,8 +616,10 @@ fn main() -> ExitCode {
     assert!(
         args.len() == 5
             || (args.len() == 6 && !args[5].is_empty())
-            || (args.len() == 7 && !args[5].is_empty() && args[6] == "--windows-readback"),
-        "expected PLANS BASE SALVO NEW_DEST [FRAME_HASHES [--windows-readback]]"
+            || ((args.len() == 7 || (args.len() == 8 && !args[7].is_empty()))
+                && !args[5].is_empty()
+                && args[6] == "--windows-readback"),
+        "expected PLANS BASE SALVO NEW_DEST [FRAME_HASHES [--windows-readback [RATE_FILE]]]"
     );
     let jobs = schedule(&args);
     let cpu = std::thread::available_parallelism()
@@ -533,10 +628,10 @@ fn main() -> ExitCode {
     let mem = memory_gib();
     let n = (cpu / 2).min(mem / 2).clamp(1, 6);
     let parallel = cpu >= 2 && mem >= 2;
-    let host = args.len() == 7;
+    let host = args.len() >= 7;
     println!("Rattle: {n} archive workers, parallel readback={parallel}, Windows host={host}, {cpu} CPUs, {mem} GiB available");
     fs::create_dir(&args[4]).unwrap();
-    let total = execute(n, &args, &jobs, parallel);
+    let total = execute(n, &args, &jobs, parallel, Instant::now());
     if host {
         println!("PENDING {total}");
     } else {

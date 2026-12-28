@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][string]$LinuxBinary,
     [Parameter(Mandatory)][string]$LinuxHashes,
+    [string]$RateFile,
     [string]$Distro='TTW-Rattle',
     [string]$LinuxUser='wsgbuild'
 )
@@ -21,6 +22,10 @@ $command=@('-d',$Distro,'-u',$LinuxUser,'--exec',$LinuxBinary,
     (ConvertTo-WslDrivePath $Plans),(ConvertTo-WslDrivePath $Base),
     (ConvertTo-WslDrivePath $Salvo),(ConvertTo-WslDrivePath $Destination),
     $LinuxHashes,'--windows-readback')
+if ($RateFile) {
+    if (!(Test-Path -LiteralPath $RateFile -PathType Leaf)) {throw 'Missing rate file'}
+    $command+=ConvertTo-WslDrivePath $RateFile
+}
 $verifier=[WindowsReadback]::new($Plans,$Destination)
 try {
     $failure=$null
