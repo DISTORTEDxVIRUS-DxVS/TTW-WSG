@@ -2,6 +2,26 @@
 
 Reconstructed from the archived readmes, project history and build tests. The original release had no version number in the archive. Versions 1.1 through 1.2.0 came from the saved rollback folders. All ten legacy executables matched the SHA-256 records in the offline catalog.
 
+## [v2.8.0](TTW-WSG-2.8.0-win64.zip)
+
+Updated both profiles and added two small supplements so the installer can reuse the existing archives. Setup verifies and repairs plugin timestamps and checks the installed version before maintenance. Use fresh installation folders.
+
+Both profile health checks passed. Extraction and repair tests covered the changed files and all 21 archives. Full deployment and gameplay testing are still pending for this build.
+
+[Source commit](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/commit/7c224c866c3b947ebb97ad9e7fa3c2c81efde7c2) · [Profile details and test coverage](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/blob/7c224c866c3b947ebb97ad9e7fa3c2c81efde7c2/docs/Development-280.md)
+
+## [v2.7.0](TTW-WSG-2.7.0-win64.zip)
+
+Added the SALVO 2 option, profile-specific desktop shortcuts and separate settings and saves. The split-drive test covered switching profiles, starting a new game and returning to gameplay after two Alt+Tab cycles.
+
+[Source commit](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/commit/9b91331543403f50cb7d46664c589f1d88d51c2c) · [Profile setup](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/blob/9b91331543403f50cb7d46664c589f1d88d51c2c/docs/Development-270.md)
+
+## [v2.6.0](TTW-WSG-2.6.0-win64.zip)
+
+Added drive-aware verification, separate progress bars, automatic profile save folders and checks for relocated plugin paths. The split-drive test verified 204,973 files and a 3096 × 1296 windowed launch. The smaller progress bars can expand from the center.
+
+[Source commit](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/commit/6267b6307c0798a380ea63d4e5cd7b5d8f1bc20d) · [Build notes](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/blob/6267b6307c0798a380ea63d4e5cd7b5d8f1bc20d/docs/Development-260.md)
+
 ## [v2.5.0](TTW-WSG-2.5.0-win64.zip)
 
 Enabled adaptive archive scheduling, overlapping verification, reusable hashing workers and selective recovery of damaged staged files. Added smart caching, verification-aware progress and per-archive timing. Full installation benchmarking is pending.

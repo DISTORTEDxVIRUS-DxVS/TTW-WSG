@@ -1,4 +1,12 @@
-# TTW WSG
+# TTW WSG Windows installers
+
+[Download v2.8.0](Precompiled/TTW-WSG-2.8.0-win64.zip) · [All 15 builds](Precompiled/README.md) · [Changes](Precompiled/CHANGELOG.md) · [SHA-256](Precompiled/SHA256.txt)
+
+Extract the ZIP and keep its `Index` folder beside `TTW-WSG.exe`. Supply the matching private archives listed in the [download guide](Precompiled/README.md). Use new MO2 and game folders when comparing versions.
+
+## Source code
+
+Use the [v2.8.0 source](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/tree/7c224c866c3b947ebb97ad9e7fa3c2c81efde7c2) or follow the source links in the [version history](Precompiled/CHANGELOG.md) to rebuild a specific installer. The build instructions below apply to the older source snapshot on this downloads branch.
 
 Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.5.0**. The installer and archive repacker are written in Rust.
 
