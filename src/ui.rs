@@ -28,7 +28,7 @@ component Location inherits VerticalLayout{
  }
 }
 export component AppWindow inherits Window{ in property<image> background-art;
- title:"TTW WSG   /   Offline Setup   •   2.6.0";
+ title:"TTW WSG   /   Offline Setup   •   2.8.0";
  background:#1d211f;preferred-width:960px;preferred-height:824px;min-width:870px;min-height:660px;
  in property<string> resource-info;
 in property<string> file-info;
@@ -51,9 +51,10 @@ in-out property<string> source;
  out property<bool> windowed:win.checked;
  out property<int> jobs:threads.current-index;
  callback browse(int);callback start(int);callback pause();callback refresh(bool);callback launch(bool);callback tools(int);pure callback space(string)->string;
+ out property<bool> salvo:variant-picker.current-index == 1;
  out property<bool> cache:cachebox.checked;
  HorizontalLayout{
- Rectangle{min-width:160px;preferred-width:206px;max-width:300px;horizontal-stretch:1;clip:true;
+ Rectangle{width:198px;clip:true;
  Image{source:root.background-art;image-fit:cover;}
  Rectangle{background:@linear-gradient(180deg,#171c19aa,#16191500 36%,#11171333 60%,#111713ff);}
  Text{x:20px;y:26px;text:"MOJAVE   /   2281";font-size:13px;font-weight:700;color:#ffe2a6;}
@@ -61,7 +62,7 @@ in-out property<string> source;
  Rectangle{vertical-stretch:1;}
  Text{text:"TTW";font-size:50px;font-weight:900;color:#ffcb79;}
  Text{text:"WSG";font-size:50px;font-weight:900;color:#ffcb79;}
- Text{text:"OFFLINE    /    2.6.0";font-size:13px;color:#ffdfa2;font-weight:700;}
+ Text{text:"OFFLINE    /    2.8.0";font-size:13px;color:#ffdfa2;font-weight:700;}
  }}
  VerticalLayout{padding:14px;spacing:5px;horizontal-stretch:4;
  HorizontalLayout{spacing:7px;
@@ -70,9 +71,13 @@ in-out property<string> source;
  Action{label:"Shortcut";active:!root.busy;invoke=>{root.tools(1);}}
  Action{label:"Launcher";active:!root.busy;invoke=>{root.launch(true);}}
  Action{label:"Open MO2";primary:true;min-width:100px;active:!root.busy;invoke=>{root.launch(false);}}}
+ HorizontalLayout{spacing:8px;
+ Text{text:"PROFILE";color:#d8b884;font-weight:600;vertical-alignment:center;}
+ variant-picker:=ComboBox{model:["Original WSG","SALVO 2"];enabled:!root.busy;current-index:0;min-width:158px;}
+ Text{text:root.salvo ? "Installs both profiles • opens SALVO 2" : "Standard textures • opens WSG";font-size:12px;color:#ffdfa2;vertical-alignment:center;horizontal-stretch:1;overflow:elide;}}
  Location{label:"CLEAN FALLOUT NEW VEGAS";value<=>root.source;active:!root.busy;pick=>{root.browse(0);}}
  Location{label:"OFFLINE ARCHIVES";value<=>root.bundle;active:!root.busy;pick=>{root.browse(1);}}
- Location{label:"PORTABLE MOD ORGANIZER 2   /   95 GiB" + root.space(root.mo);value<=>root.mo;active:!root.busy;pick=>{root.browse(2);}}
+ Location{label:(root.salvo ? "PORTABLE MOD ORGANIZER 2   /   146 GiB" : "PORTABLE MOD ORGANIZER 2   /   95 GiB") + root.space(root.mo);value<=>root.mo;active:!root.busy;pick=>{root.browse(2);}}
  Location{label:"DEPLOYED GAME   /   25 GiB" + root.space(root.game);value<=>root.game;active:!root.busy;pick=>{root.browse(3);}}
  HorizontalLayout{spacing:10px;
  res:=ComboBox{model:root.modes;current-index:0;enabled:!root.busy;}
@@ -99,9 +104,9 @@ in-out property<string> source;
  HorizontalLayout{height:16px;spacing:6px;
  visible:root.installing;
  Text{text:"Extract";font-size:12px;color:#ffe2a6;}
- Rectangle{background:#101614;horizontal-stretch:1;Rectangle{height:parent.height;width:parent.width * root.extracted;background:#ce9048;}}
+ Rectangle{background:#101614;horizontal-stretch:1;Rectangle{x:0px;height:parent.height;width:parent.width * root.extracted;background:#ce9048;}}
  Text{text:"SHA-256";font-size:12px;color:#ffe2a6;}
- Rectangle{background:#101614;horizontal-stretch:1;Rectangle{height:parent.height;width:parent.width * root.checked-share;background:#89b9a2;}}}
+ Rectangle{background:#101614;horizontal-stretch:1;Rectangle{x:0px;height:parent.height;width:parent.width * root.checked-share;background:#89b9a2;}}}
  Rectangle{height:4px;background:#101614;Rectangle{width:parent.width * root.phase;height:parent.height;background:#89b9a2;}}
  Text{text:root.file-info;color:#c6d9cb;font-size:12px;overflow:elide;}
  Text{text:root.status;wrap:word-wrap;color:#e6ddc7;font-size:14px;min-height:44px;vertical-stretch:1;overflow:elide;}
@@ -140,7 +145,11 @@ pub fn show() {
     let dir = if here.join(TTW).exists() {
         here
     } else {
-        here.parent().unwrap_or(&here).join("TTW WSG v2.6.0")
+        ["TTW WSG v2.5.0", "TTW WSG v2.4.0"]
+            .iter()
+            .map(|name| here.parent().unwrap_or(&here).join(name))
+            .find(|p| p.join(TTW).is_file())
+            .unwrap_or(here)
     };
     ui.set_bundle(dir.display().to_string().into());
     ui.set_modes(modes(false));
@@ -166,10 +175,12 @@ pub fn show() {
                 .set_description(info)
                 .show();
         } else {
-            u.set_status(match system::shortcut(Path::new(u.get_mo().as_str())) {
-                Ok(_) => "Desktop shortcut created.".into(),
-                Err(e) => e.to_string().into(),
-            })
+            u.set_status(
+                match system::shortcut(Path::new(u.get_mo().as_str()), u.get_salvo()) {
+                    Ok(_) => "Desktop shortcut created.".into(),
+                    Err(e) => e.to_string().into(),
+                },
+            )
         }
     });
     let weak = ui.as_weak();
@@ -178,13 +189,16 @@ pub fn show() {
     ui.on_browse(move |i| {
         if let Some(mut p) = rfd::FileDialog::new()
             .set_title(if i >= 2 {
-                "Choose parent folder"
+                "Choose parent folder or an installed WSG folder"
             } else {
                 "Choose folder"
             })
             .pick_folder()
         {
-            if i >= 2 {
+            if i >= 2
+                && !(i == 2 && p.join("WSG-deployment.txt").is_file()
+                    || i == 3 && p.join("WSG-owner.txt").is_file())
+            {
                 p.push(if i == 2 {
                     "TTW WSG MO2"
                 } else {
@@ -210,7 +224,14 @@ pub fn show() {
             return;
         }
         let mut cmd = std::process::Command::new(mo.join("ModOrganizer.exe"));
-        cmd.current_dir(mo);
+        let alt = u.get_salvo();
+        if !mo.join(variant::profile(alt)).join("modlist.txt").is_file() {
+            u.set_status(
+                "Profile missing. Install SALVO 2 into fresh folders for both profiles.".into(),
+            );
+            return;
+        }
+        cmd.current_dir(mo).arg("--profile").arg(variant::name(alt));
         if launcher {
             cmd.arg("moshortcut://:Fallout Launcher");
         }
@@ -232,6 +253,7 @@ pub fn show() {
           let msg=if fix==6{"Apply changed bundled mod files? Conflicting local edits will stop the update."}else if fix==3{"Restore missing or edited bundled mod files to their installed versions? Extra files stay in place."}else{"Reset launcher, plugin paths and profile display settings to the installation snapshot?"};
           if rfd::MessageDialog::new().set_title("Close MO2 and the game first").set_description(format!("{msg} Local saves and replaced files will be backed up beside MO2.")).set_buttons(rfd::MessageButtons::YesNo).show()!=rfd::MessageDialogResult::Yes{return}
         }
+        variant::SELECTED.store(u.get_salvo(),Relaxed);
         let ssd=u.get_cache();
 indexed::DEEP.store(u.get_deep(),Relaxed);
 u.set_phase(0.);u.set_file_info("".into());u.set_resource_info("".into());indexed::FILE.lock().unwrap().clear();
@@ -377,9 +399,38 @@ fn progress_grows_from_left() {
         window.set_size(slint::PhysicalSize::new(w, h));
         slint::platform::update_timers_and_animations();
         let mut full = (0, 0);
+        let mut bars = [(0usize, 0usize); 2];
         for percent in [100, 0, 10, 25, 50, 75, 99] {
             ui.set_progress(percent as f32 / 100.);
+            ui.set_extracted(percent as f32 / 100.);
+            ui.set_checked_share(percent as f32 / 100.);
+            ui.set_file_info(if percent == 50 {
+                "Very long file name".repeat(15).into()
+            } else {
+                "File".into()
+            });
             let snap = ui.window().take_snapshot().unwrap();
+            for (i, (r, g, b)) in [(206, 144, 72), (137, 185, 162)].into_iter().enumerate() {
+                let hit =
+                    snap.as_slice()
+                        .chunks_exact(w as usize)
+                        .map(|line| {
+                            let mut xs = line.iter().enumerate().filter_map(|(x, p)| {
+                                (p.r == r && p.g == g && p.b == b).then_some(x)
+                            });
+                            xs.next().map_or((0, 0), |x| (x, xs.count() + 1))
+                        })
+                        .max_by_key(|v| v.1)
+                        .unwrap();
+                if percent == 100 {
+                    bars[i] = hit;
+                    assert!(hit.1 > 100);
+                }
+                if percent >= 10 {
+                    assert_eq!(hit.0, bars[i].0);
+                }
+                assert!(hit.1.abs_diff(bars[i].1 * percent / 100) <= 2);
+            }
             let row =
                 snap.as_slice()
                     .chunks_exact(w as usize)

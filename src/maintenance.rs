@@ -48,7 +48,11 @@ pub fn update(
         packages()
             .iter()
             .filter(|(n, _)| n != TTW)
-            .map(|(n, _)| bundle.join(n).metadata().map_or(0, |m| m.len()))
+            .map(|(n, _)| {
+                variant::archive(bundle, n)
+                    .metadata()
+                    .map_or(0, |m| m.len())
+            })
             .sum(),
         Relaxed,
     );
@@ -57,7 +61,7 @@ pub fn update(
             continue;
         }
         report(format!("Comparing {n} with installed manifest"));
-        let src = bundle.join(&n);
+        let src = variant::archive(bundle, &n);
         let now = mods(indexed::load(&src, &id)?);
         let mut delta = Table::new();
         for (k, v) in &now {
@@ -127,10 +131,16 @@ pub fn audit(
         {
             report(format!("Reading installed files • {n}"));
             let mut files = Table::new();
-            for catalog::Group(_, _, sha, dir, paths) in indexed::load(&bundle.join(&n), &h)?.groups
+            for catalog::Group(_, _, sha, dir, paths) in
+                indexed::load(&variant::archive(bundle, &n), &h)?.groups
             {
                 if !dir {
-                    for (k, _) in paths {
+                    for (k, t) in paths {
+                        if n==variant::WSG_UPDATE || n==variant::SALVO_UPDATE {
+                            if let Some(stamp)=t {
+                                ensure!(indexed::time_matches(&mo.join(&k),stamp),"Plugin timestamp changed: {k}. Run mod repair.");
+                            }
+                        }
                         files.insert(k.clone(), settings.get(&k).unwrap_or(&sha).clone());
                     }
                 }
@@ -146,7 +156,12 @@ pub fn audit(
                     );
                 }
             } else if n == "part00.wsg" {
-                files.extend(settings.clone());
+                files.extend(
+                    settings
+                        .iter()
+                        .filter(|(k, _)| !k.starts_with(variant::ALT))
+                        .map(|(k, v)| (k.clone(), v.clone())),
+                );
                 files.insert("portable.txt".into(), catalog::hash(&[]));
             }
             indexed::verify(
@@ -188,7 +203,7 @@ fn snapshot(p: &Path, base: &Path, t: &mut Table) -> Result<()> {
     Ok(())
 }
 pub fn retain(mo: &Path, latest: &Path) -> Result<()> {
-    let marker = format!("TTW WSG 2.6.0\n{}", mo.display());
+    let marker = format!("TTW WSG 2.8.0\n{}", mo.display());
     fs::write(latest.join(".wsg-managed"), &marker)?;
     let prefix = format!("{}.backup-", mo.file_name().unwrap().to_string_lossy());
     let mut dirs = vec![];

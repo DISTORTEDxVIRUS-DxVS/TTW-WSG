@@ -1,14 +1,14 @@
 # TTW WSG
 
-Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.6.0**. The installer and archive repacker are written in Rust.
+Windows x64 offline installer for a personal Tale of Two Wastelands setup. This source snapshot tracks **v2.8.0**. The installer and archive repacker are written in Rust.
 
-[Changes and validation plan](docs/Development-260.md)
+[Changes and test results](docs/Development-280.md)
 
 ## Windows x64 download
 
-[Download TTW WSG v2.6.0](Precompiled/TTW-WSG-2.6.0-win64.zip) · [SHA-256 checksum](Precompiled/SHA256.txt)
+[Download TTW WSG v2.8.0](Precompiled/TTW-WSG-2.8.0-win64.zip) · [SHA-256 checksums](Precompiled/SHA256.txt) · [Release notes](Precompiled/CHANGELOG.md) · [All builds](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/tree/precompiled/Precompiled)
 
-Extract the complete ZIP and keep the Index folder beside TTW-WSG.exe. Select the existing private archive folder under Offline Archives. The ZIP contains no game files or mod payloads. See [release notes](Precompiled/CHANGELOG.md).
+Extract the entire ZIP into its own folder. Keep `Index` beside `TTW-WSG.exe`. The ZIP includes Setup and its documentation. You supply the licensed game and matching private archives.
 
 ## Build
 
@@ -22,7 +22,9 @@ See [the Windows build guide](INSTALL-SOURCE.txt) and [manual Cargo and repacker
 
 Supply your own licensed game and matching private archive set. Choose a clean New Vegas source and two new destination folders for portable MO2 and the deployed game. The drives can differ. Enable **Verify after install** to check the written files before first launch.
 
-[Installation and repair guide](Readme.txt) · [v2.5.0 benchmark plan](docs/Benchmark-250.md) · [Earlier benchmark notes](docs/Benchmark.txt) · [Release verification](docs/Verification.md)
+[Installation and repair guide](Readme.txt) · [v2.5.0 benchmark plan](docs/Benchmark-250.md) · [Earlier benchmark notes](docs/Benchmark.txt) · [v2.4.0 verification](docs/Verification.md)
+
+Keep `WSG280.wsg` next to Setup. Select **Original WSG** for WSG Extras alone. **SALVO 2** installs both updated profiles and also requires `SALVO280.wsg` and the existing `SALVO2.wsg` from v2.7.0. Keep the original 18 base archives together. Close MO2 before switching profiles with **Open MO2**. Use fresh destinations for v2.8.0.
 
 ## Project files
 
@@ -31,7 +33,7 @@ Supply your own licensed game and matching private archive set. Choose a clean N
 | `src/` | Installer UI, deployment, verification and maintenance |
 | `pack/` | Repacker for the matching v2.3.0 archive set |
 | `assets/` | UI artwork, configuration templates and expected hashes |
-| `Index/` | Compressed file indexes for v2.3.0 and v2.4.0 |
+| `Index/` | Compressed indexes for the base archives, SALVO 2 and the v2.8.0 updates |
 | `tools/legacy-restore/` | Source for the separate offline backup recovery utilities |
 
 The original drive strings in the configuration template and migration code identify old paths that Setup rewrites for the chosen installation. They are not required destination drives.

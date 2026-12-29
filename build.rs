@@ -6,15 +6,15 @@ fn main() {
         &rc,
         r#"1 ICON "assets\\star.ico"
 1 VERSIONINFO
- FILEVERSION 2,6,0,0
- PRODUCTVERSION 2,6,0,0
+ FILEVERSION 2,8,0,0
+ PRODUCTVERSION 2,8,0,0
  BEGIN
  BLOCK "StringFileInfo" BEGIN
  BLOCK "040904b0" BEGIN
  VALUE "FileDescription", "TTW WSG Offline Setup"
- VALUE "FileVersion", "2.6.0"
+ VALUE "FileVersion", "2.8.0"
  VALUE "ProductName", "TTW WSG"
- VALUE "ProductVersion", "2.6.0"
+ VALUE "ProductVersion", "2.8.0"
  END
  END
  BLOCK "VarFileInfo" BEGIN

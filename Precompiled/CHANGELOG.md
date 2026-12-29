@@ -1,6 +1,21 @@
-# TTW WSG 2.6.0 for Windows x64
+# TTW WSG Windows x64 downloads
 
-[Installer ZIP](TTW-WSG-2.6.0-win64.zip) · [Installation guide](../Readme.txt) · [Changes](../docs/Development-260.md)
+## [v2.8.0](TTW-WSG-2.8.0-win64.zip)
+
+Both profiles have updated mod lists and settings. Setup reuses the existing base archives, verifies plugin timestamps and repairs timestamp-only changes. It checks the installed version before maintenance.
+
+Extract the ZIP, keep `Index` beside `TTW-WSG.exe` and select the 18 v2.5.0 base archives. Use fresh MO2 and game folders.
+
+| Selection | Private supplements beside Setup |
+| --- | --- |
+| Original WSG | `WSG280.wsg` |
+| SALVO 2 (both profiles) | `WSG280.wsg`, `SALVO2.wsg`, `SALVO280.wsg` |
+
+Both profile health checks passed. Extraction and repair checks covered the updated files and sampled all 21 archives. Full deployment and gameplay testing are pending for v2.8.0.
+
+[Installation guide](../Readme.txt) · [Test details](../docs/Development-280.md) · [Checksums](SHA256.txt) · [All versions](https://github.com/DISTORTEDxVIRUS-DxVS/TTW-WSG/tree/precompiled/Precompiled)
+
+## [v2.6.0](TTW-WSG-2.6.0-win64.zip)
 
 The build uses the existing offline archives. It adds drive-aware verification, separate progress indicators, automatic profile save folder creation and checks for relocated plugin paths.
 

@@ -16,6 +16,8 @@ pub fn load(src: &Path, h: &str) -> Result<Index> {
     let size = src.metadata()?.len();
     let line = include_str!("../assets/maps.txt")
         .lines()
+        .chain(variant::MAP.lines())
+        .chain(variant::REFRESH.lines())
         .find(|s| s.starts_with(&format!("{n} {size} ")))
         .with_context(|| format!("Wrong version or damaged archive {n} ({size} bytes)"))?;
     let parts = line.split_whitespace().collect::<Vec<_>>();
@@ -31,14 +33,24 @@ pub fn load(src: &Path, h: &str) -> Result<Index> {
         .join(path.file_name().unwrap());
     let b = fs::read(&path).with_context(|| path.display().to_string())?;
     ensure!(hash(&b) == parts[4], "Index for {n} is damaged");
-    Ok(serde_json::from_slice(&zstd::bulk::decompress(
-        &b,
-        128 << 20,
-    )?)?)
+    let mut idx: Index = serde_json::from_slice(&zstd::bulk::decompress(&b, 128 << 20)?)?;
+    // The v2.8 supplements own both renamed profiles and three shared INIs.
+    // Prune at index load so extraction, recovery and audit see identical targets.
+    if n.starts_with("part") || n == variant::PACK {
+        for group in &mut idx.groups {
+            group.4.retain(|(key, _)| {
+                !key.starts_with("profiles\\") && !update_paths::REPLACED.contains(&key.as_str())
+            });
+        }
+        idx.groups.retain(|group| !group.4.is_empty());
+    }
+    Ok(idx)
 }
 pub fn archive_sha(n: &str, size: u64) -> Option<&'static str> {
     include_str!("../assets/maps.txt")
         .lines()
+        .chain(variant::MAP.lines())
+        .chain(variant::REFRESH.lines())
         .find(|s| s.starts_with(&format!("{n} {size} ")))?
         .split_whitespace()
         .nth(5)
@@ -125,6 +137,29 @@ fn stamp(f: &File, t: Option<u64>) -> Result<()> {
         f.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(s))?
     }
     Ok(())
+}
+pub fn time_matches(p: &Path, expected: u64) -> bool {
+    p.metadata()
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .is_some_and(|t| t.as_secs() == expected)
+}
+pub fn ordered_plugins(src: &Path, h: &str) -> Result<BTreeMap<String, u64>> {
+    let mut stamps = BTreeMap::new();
+    if src
+        .file_name()
+        .is_some_and(|n| n == variant::WSG_UPDATE || n == variant::SALVO_UPDATE)
+    {
+        for g in load(src, h)?.groups {
+            for (key, t) in g.4 {
+                if let Some(stamp) = t {
+                    stamps.insert(key, stamp);
+                }
+            }
+        }
+    }
+    Ok(stamps)
 }
 type Task = (PathBuf, Option<u64>, Arc<Vec<u8>>);
 fn flush(queue: &mut Vec<Task>, pool: &rayon::ThreadPool) -> Result<()> {
@@ -243,6 +278,8 @@ pub fn restore_inner(
                 && RECOVER.load(Relaxed)
                 && p.metadata().is_ok_and(|m| m.is_file() && m.len() == *len)
                 && digest(&p)? == *sha
+                && (!key.contains(" - Profile Load Order\\")
+                    || t.is_some_and(|s| time_matches(&p, s)))
             {
                 continue;
             }

@@ -1,4 +1,4 @@
-TTW WSG 2.6.0     |     Building the Windows installer from source
+TTW WSG 2.8.0     |     Building the Windows installer from source
 ==================================================================
 
 Build.cmd compiles Setup and runs its tests. It does not install the
@@ -22,11 +22,11 @@ On a different Windows x64 PC, install these tools first.
 
 2. Extract the project
 ----------------------
-Find TTW-WSG-2.6.0-Source.zip in
+Find TTW-WSG-2.8.0-Source.zip in
 your private release folder, or clone this repository instead.
 
 Right-click the ZIP, choose Extract All, and select a new writable
-folder such as Q:\WSG-Source-250. Another drive is fine. Open the
+folder such as Q:\WSG-Source-280. Another drive is fine. Open the
 folder containing Build.cmd, Cargo.toml, src, assets and Index.
 Do not run the script from inside the ZIP. Use a separate folder
 to avoid overwriting your original installer.
@@ -36,8 +36,8 @@ to avoid overwriting your original installer.
 Double-click Build.cmd. Leave the window open while Cargo compiles
 dependencies, runs the tests and builds the optimized executable.
 The first build may take several minutes. A successful build prints
-"Built" followed by the path to TTW-WSG.exe. This release has 12
-installer tests. Check that the test result shows zero failures.
+"Built" followed by the path to TTW-WSG.exe. Check for zero failures.
+Two additional tests require private archives and are ignored by default.
 
 The EXE appears next to Build.cmd. Cargo also keeps a working copy
 in target\x86_64-pc-windows-msvc\release\ttw-wsg.exe. The target
@@ -49,7 +49,9 @@ after editing the source. Close the previous EXE first.
 Keep TTW-WSG.exe and the complete Index folder together. Select the
 existing archive directory in Setup or copy all 18 matching archives
 beside the new EXE. Use TTW.wsg and part00.wsg through part16.wsg
-from one complete 2.4.0 or 2.3.0 set. Keep the original releases intact.
+from one matching set such as 2.5.0. Keep the original releases intact.
+Copy WSG280.wsg from the private v2.8.0 release beside the new EXE.
+For SALVO 2 also copy SALVO280.wsg and the v2.7.0 SALVO2.wsg beside Setup.
 No archive rebuild is required. See Readme.txt for the clean game
 requirements and installation steps. Use fresh MO2 and game folders
 for testing. Do not point either destination at your live installation.
