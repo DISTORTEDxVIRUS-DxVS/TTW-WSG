@@ -2,7 +2,7 @@ param([switch]$Optimized)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 New-Item -Type Directory Index -Force|Out-Null
-$old='E:\downloads\TTW-Installer\TTW WSG v2.3.0'
+$old='F:\TTW WSG\TTW-Installer\TTW WSG v2.3.0'
 $rows=@()
 foreach($i in 0..17){
 $n=if($i -eq 17){'TTW.wsg'}else{'part{0:00}.wsg' -f $i}
