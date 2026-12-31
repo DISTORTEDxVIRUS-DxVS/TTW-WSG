@@ -924,6 +924,7 @@ fn execute(
         let cp = cache.join(id);
         let started = Instant::now();
         if cp.is_file() || (i == 0 && ready) {
+            report(format!("Checking resume files for {name}"));
             let bad = plan.check(dst, if i == 0 { &data } else { &mods }, false)?;
             ensure!(
                 !ready || i != 0 || bad.is_empty(),

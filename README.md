@@ -28,6 +28,7 @@ Keep `WSG280.wsg` next to Setup. Select **Original WSG** for WSG Extras alone. *
 | `pack/` | Repacker for the matching v2.3.0 archive set |
 | `assets/` | UI artwork, configuration templates and expected hashes |
 | `Index/` | Compressed file indexes for v2.3.0 and v2.4.0 |
+| [tools/dashboard/](tools/dashboard/README.md) | Optional live progress monitor for verified CLI installations |
 | `tools/legacy-restore/` | Source for the separate offline backup recovery utilities |
 
 The original drive strings in the configuration template and migration code identify old paths that Setup rewrites for the chosen installation. They are not required destination drives.

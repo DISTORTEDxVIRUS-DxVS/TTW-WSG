@@ -106,6 +106,10 @@ impl Plan {
         report: &(impl Fn(String) + Sync),
     ) -> Result<()> {
         let start = Instant::now();
+        report(format!(
+            "Checking SHA-256 for {}",
+            self.file.file_name().unwrap().to_string_lossy()
+        ));
         let bad = self.check(base, pool, true)?;
         ensure!(
             !published || bad.is_empty(),

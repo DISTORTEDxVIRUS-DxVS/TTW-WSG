@@ -1,0 +1,127 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="TTW WSG   /   Task monitor" Width="840" Height="598" MinWidth="630" MinHeight="450"
+ Background="#101817" Foreground="#FFE5AF" WindowStyle="None" ResizeMode="CanResizeWithGrip"
+ FontFamily="Segoe UI" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+ TextOptions.TextFormattingMode="Display" ShowActivated="False">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#FFCF7E"/><Setter Property="Background" Value="#202A25"/>
+   <Setter Property="BorderBrush" Value="#534934"/><Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="14,7"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#51412A"/><Setter Property="Foreground" Value="#FFF1CD"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="#FFBF59"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="#70542E"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Meta" TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Consolas"/><Setter Property="FontSize" Value="13"/>
+   <Setter Property="Foreground" Value="#B0B7A2"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style x:Key="Cap" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Width" Value="44"/><Setter Property="Height" Value="34"/>
+   <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="Padding" Value="0"/>
+  </Style>
+ </Window.Resources>
+ <Border BorderBrush="#7D643F" BorderThickness="1">
+ <Viewbox Stretch="Uniform">
+ <Grid Width="838" Height="596" Background="#101817" ClipToBounds="True">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="52"/><RowDefinition Height="157"/><RowDefinition Height="136"/>
+   <RowDefinition Height="180"/><RowDefinition Height="71"/>
+  </Grid.RowDefinitions>
+  <Border x:Name="Banner" Background="#17201D" BorderBrush="#423D2C" BorderThickness="0,0,0,1">
+   <Grid Margin="24,0,9,0">
+    <StackPanel Orientation="Horizontal">
+     <Canvas Width="28" Height="28">
+      <Ellipse Width="22" Height="22" Canvas.Left="3" Canvas.Top="3" Stroke="#C69045" StrokeThickness="1.2"/>
+      <Path Fill="#FFC061" Data="M14 0 L17 11 28 14 17 17 14 28 11 17 0 14 11 11Z"/>
+      <Ellipse Canvas.Left="12" Canvas.Top="12" Width="4" Height="4" Fill="#18211D"/>
+     </Canvas>
+     <TextBlock FontFamily="Bahnschrift" Margin="12,0,16,0" VerticalAlignment="Center" FontWeight="Bold" FontSize="19" Foreground="#FFC46E" Text="TTW WSG"/>
+     <TextBlock Style="{StaticResource Meta}" Text="/   TASK MONITOR"/>
+    </StackPanel>
+    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+     <TextBlock Style="{StaticResource Meta}" Text="RUST  +  POWERSHELL" Margin="0,0,20,0"/>
+     <Button x:Name="Minimize" Style="{StaticResource Cap}" Content="&#xE921;" ToolTip="Minimize"/>
+     <Button x:Name="CloseWindow" Style="{StaticResource Cap}" Content="&#xE8BB;" ToolTip="Close monitor only"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1" ClipToBounds="True">
+   <Canvas Width="340" Height="157" HorizontalAlignment="Right">
+    <Canvas.Background><RadialGradientBrush Center=".63,.77" GradientOrigin=".63,.77" RadiusX=".62" RadiusY=".9">
+     <GradientStop Color="#653E20" Offset="0"/><GradientStop Color="#101817" Offset="1"/>
+    </RadialGradientBrush></Canvas.Background>
+    <Path Stroke="#B99358" StrokeThickness="1" Data="M81 52h6 M84 49v6 M137 28h3 M295 38h7 M298 35v6 M254 17h2 M113 77h3 M274 61h3 M170 48h2"/>
+    <Ellipse Canvas.Left="170" Canvas.Top="32" Width="93" Height="93">
+     <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFD481" Offset="0"/><GradientStop Color="#D36E30" Offset="1"/></LinearGradientBrush></Ellipse.Fill>
+    </Ellipse>
+    <Path Stroke="#5A391F" StrokeThickness="2.6" Data="M168 77h98 M168 86h98 M168 95h98 M168 104h98 M168 113h98"/>
+    <Path Fill="#9D5F2F" Data="M64 130 L140 92 159 98 178 87 199 105 219 99 252 82 299 105 340 84 V157 H40Z"/>
+    <Path Fill="#553D26" Data="M40 138 L93 111 126 107 138 92 144 89 146 67 154 65 156 81 161 83 162 99 200 119 232 112 271 98 282 80 285 56 306 53 311 77 318 78 320 92 340 100 V157 H40Z"/>
+    <Path Fill="#21261D" Data="M0 129 L88 121 141 130 179 122 208 126 245 114 280 109 340 117 V157 H0Z"/>
+    <Path Fill="#101817" Data="M0 108 L70 113 100 130 142 137 210 134 290 129 340 120 V157 H0Z"/>
+    <Path Fill="#573D24" Data="M238 121 Q233 128 218 130 T205 157 H144 Q160 139 210 130 Q230 127 238 121"/>
+    <Path Stroke="#D49F53" StrokeDashArray="5 4" StrokeThickness="1.25" Data="M171 157 Q184 139 216 130 L231 125"/>
+    <Path Stroke="#101817" StrokeThickness="7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M102 134V71 M102 112Q86 112 86 102V89 M102 100Q115 100 115 89V80"/>
+    <Path Stroke="#101817" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M293 134V93 M293 122Q284 122 284 114V108 M293 112Q302 112 302 105V100"/>
+    <Rectangle Width="95" Height="157"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#101817" Offset="0"/><GradientStop Color="#00101817" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+   </Canvas>
+   <StackPanel Margin="32,24,0,0" Width="508" HorizontalAlignment="Left">
+    <StackPanel Orientation="Horizontal">
+     <Ellipse x:Name="Light" Width="8" Height="8" Fill="#9ED8A0"/>
+     <TextBlock x:Name="Status" Margin="9,0,0,0" FontFamily="Consolas" FontWeight="Bold" Foreground="#9ED8A0" FontSize="14" Text="CONNECTING"/>
+    </StackPanel>
+    <TextBlock x:Name="TaskName" Margin="0,10,0,9" FontFamily="Bahnschrift" FontWeight="SemiBold" FontSize="32" Foreground="#FFEBBD" TextTrimming="CharacterEllipsis"/>
+    <TextBlock x:Name="Detail" TextWrapping="Wrap" MaxHeight="44" FontSize="15" Foreground="#C1C8B6" TextTrimming="CharacterEllipsis"/>
+   </StackPanel>
+  </Grid>
+  <Border Grid.Row="2" Margin="30,0" Padding="21,13" CornerRadius="7" Background="#1D2723" BorderThickness="1" BorderBrush="#494835">
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="19"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <TextBlock x:Name="Metric" Style="{StaticResource Meta}" FontSize="16" Foreground="#F7D091" TextTrimming="CharacterEllipsis" Width="540" HorizontalAlignment="Left"/>
+    <TextBlock x:Name="Percent" FontFamily="Bahnschrift" FontSize="29" FontWeight="SemiBold" Foreground="#FFC165" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+    <Grid Grid.Row="1" ClipToBounds="True" Background="#0D1614" Margin="0,2">
+     <Rectangle x:Name="FillBar" Width="0" HorizontalAlignment="Left" Fill="#FBB853"/>
+     <Rectangle x:Name="Motion" Width="145" HorizontalAlignment="Left">
+      <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00FFC765" Offset="0"/><GradientStop Color="#FFC765" Offset=".55"/><GradientStop Color="#00FFC765" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
+      <Rectangle.RenderTransform><TranslateTransform x:Name="Ticker"/></Rectangle.RenderTransform>
+      <Rectangle.Triggers><EventTrigger RoutedEvent="Rectangle.Loaded"><BeginStoryboard><Storyboard>
+       <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="-145" To="740" Duration="0:0:2.8" RepeatBehavior="Forever"/>
+      </Storyboard></BeginStoryboard></EventTrigger></Rectangle.Triggers>
+     </Rectangle>
+     <UniformGrid x:Name="Ticks" Rows="1" Columns="46"/>
+    </Grid>
+    <Grid Grid.Row="2" Margin="0,6,0,0">
+     <TextBlock x:Name="Elapsed" Style="{StaticResource Meta}"/>
+     <TextBlock x:Name="Updated" Style="{StaticResource Meta}" HorizontalAlignment="Right"/>
+    </Grid>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="3" Margin="32,20,32,10">
+   <Grid.RowDefinitions><RowDefinition Height="28"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <TextBlock Style="{StaticResource Meta}" Foreground="#D5AB67" FontWeight="Bold" Text="RECENT ACTIVITY"/>
+   <TextBlock Style="{StaticResource Meta}" HorizontalAlignment="Right" Text="5s REFRESH"/>
+   <StackPanel Grid.Row="1" x:Name="Events" Margin="0,6,0,0"/>
+  </Grid>
+  <Border Grid.Row="4" Background="#161F1C" BorderThickness="0,1,0,0" BorderBrush="#343C30" Padding="30,0">
+   <Grid>
+    <TextBlock Style="{StaticResource Meta}" x:Name="Footer" Width="420" HorizontalAlignment="Left" Text="Closing this window leaves the task running."/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+     <Button x:Name="Pin" Content="Keep open" Margin="0,0,10,0" Height="35" ToolTip="Keep the monitor open when the task finishes"/>
+     <Button x:Name="Logs" Content="Open logs  &#x2197;" Height="35" Background="#FFBF60" Foreground="#191D15"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+ </Grid>
+ </Viewbox>
+ </Border>
+</Window>
